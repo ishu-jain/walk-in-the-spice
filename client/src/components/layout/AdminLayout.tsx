@@ -19,7 +19,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="p-6">
           <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity">
             <UtensilsCrossed className="h-6 w-6" />
-            <span className="font-display font-bold text-xl tracking-tight">CraveAdmin</span>
+            <span className="font-display font-bold text-xl tracking-tight">Walk In The Spice</span>
           </Link>
         </div>
         
@@ -56,7 +56,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <header className="md:hidden bg-card border-b border-border h-16 flex items-center px-4 justify-between">
           <div className="flex items-center gap-2 text-primary">
             <UtensilsCrossed className="h-5 w-5" />
-            <span className="font-display font-bold text-lg">CraveAdmin</span>
+            <span className="font-display font-bold text-lg">Walk In The Spice</span>
           </div>
           {/* Simple mobile nav links just for basic access */}
           <nav className="flex gap-4 text-sm font-medium">

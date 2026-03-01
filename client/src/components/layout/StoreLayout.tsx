@@ -17,7 +17,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity">
             <UtensilsCrossed className="h-6 w-6" />
-            <span className="font-display font-bold text-xl tracking-tight">CraveStation</span>
+            <span className="font-display font-bold text-xl tracking-tight">Walk In The Spice</span>
           </Link>
 
           <div className="flex items-center gap-4">
@@ -113,8 +113,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <footer className="border-t border-border/40 bg-card py-12 mt-12">
         <div className="container mx-auto px-4 max-w-7xl text-center text-muted-foreground">
           <UtensilsCrossed className="h-8 w-8 mx-auto mb-4 text-primary/40" />
-          <p className="font-display font-medium text-lg text-foreground mb-2">CraveStation</p>
-          <p className="text-sm">&copy; {new Date().getFullYear()} CraveStation. All rights reserved.</p>
+          <p className="font-display font-medium text-lg text-foreground mb-2">Walk In The Spice</p>
+          <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
           <div className="mt-6">
             <Link href="/admin/orders" className="text-sm text-primary hover:underline">Admin Login</Link>
           </div>
