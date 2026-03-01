@@ -69,7 +69,6 @@ export default function Home() {
             className="w-full h-full object-cover object-center opacity-[0.13]"
           />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,transparent_30%,hsl(var(--background))_85%)]" />
-          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
         </div>
 
         <div className="container relative z-10 mx-auto px-4 max-w-3xl text-center">
