@@ -23,7 +23,6 @@ export interface DeliveryZone {
 export interface MenuItem {
   id: string;
   name: string;
-  category: string | null;
   defaultPrice: number;
   active: boolean;
 }
@@ -33,7 +32,6 @@ export interface DailyMenuItem {
   menuDate: string;
   menuItemId: string | null;
   menuItemName: string;
-  category: string | null;
   priceToday: number;
   available: boolean;
   orderingEnabled: boolean;

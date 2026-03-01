@@ -20,7 +20,6 @@ import type { MenuItem, DailyMenuItem } from "@shared/schema";
 
 const menuItemSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  category: z.string().optional(),
   defaultPrice: z.coerce.number().min(0.01, "Price required"),
   active: z.boolean().default(true),
 });
@@ -33,14 +32,13 @@ function MenuItemsTab() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
 
-  const form = useForm({ resolver: zodResolver(menuItemSchema), defaultValues: { name: "", category: "", defaultPrice: 0, active: true } });
+  const form = useForm({ resolver: zodResolver(menuItemSchema), defaultValues: { name: "", defaultPrice: 0, active: true } });
 
   const onSubmit = (data: z.infer<typeof menuItemSchema>) => {
-    const payload = { ...data, category: data.category || undefined };
     if (editing) {
-      update.mutate({ id: editing.id, ...payload }, { onSuccess: () => { setOpen(false); setEditing(null); form.reset(); } });
+      update.mutate({ id: editing.id, ...data }, { onSuccess: () => { setOpen(false); setEditing(null); form.reset(); } });
     } else {
-      create.mutate(payload as any, { onSuccess: () => { setOpen(false); form.reset(); } });
+      create.mutate(data as any, { onSuccess: () => { setOpen(false); form.reset(); } });
     }
   };
 
@@ -58,9 +56,6 @@ function MenuItemsTab() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-2">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem><FormLabel>Item Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="category" render={({ field }) => (
-                  <FormItem><FormLabel>Category (Optional)</FormLabel><FormControl><Input placeholder="e.g. Curries, Rice, Sides" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="defaultPrice" render={({ field }) => (
                   <FormItem><FormLabel>Default Price ($)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
@@ -83,22 +78,21 @@ function MenuItemsTab() {
         <Table>
           <TableHeader>
             <TableRow className="bg-secondary/50">
-              <TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Default Price</TableHead><TableHead>Active</TableHead><TableHead className="text-right">Actions</TableHead>
+              <TableHead>Name</TableHead><TableHead>Default Price</TableHead><TableHead>Active</TableHead><TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">Loading…</TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} className="text-center h-24 text-muted-foreground">Loading…</TableCell></TableRow>
             ) : !items?.length ? (
-              <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">No items yet.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} className="text-center h-24 text-muted-foreground">No items yet.</TableCell></TableRow>
             ) : items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-semibold">{item.name}</TableCell>
-                <TableCell>{item.category ? <Badge variant="secondary">{item.category}</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
                 <TableCell className="font-medium text-primary">${Number(item.defaultPrice).toFixed(2)}</TableCell>
                 <TableCell><Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge></TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => { form.reset({ name: item.name, category: item.category || "", defaultPrice: item.defaultPrice, active: item.active }); setEditing(item); setOpen(true); }}>
+                  <Button variant="ghost" size="icon" onClick={() => { form.reset({ name: item.name, defaultPrice: item.defaultPrice, active: item.active }); setEditing(item); setOpen(true); }}>
                     <Edit2 className="h-4 w-4" />
                   </Button>
                   <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { if (confirm("Delete this item?")) remove.mutate(item.id); }}>

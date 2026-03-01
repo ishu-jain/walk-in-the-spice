@@ -74,35 +74,32 @@ export async function getMenuItems() {
     return {
       id: r.id,
       name: f["Item Name"] || "",
-      category: f["Category"] || null,
       defaultPrice: f["Default Price"] || 0,
       active: f["Active"] !== false,
     };
   });
 }
 
-export async function createMenuItem(data: { name: string; category?: string; defaultPrice: number; active?: boolean }) {
+export async function createMenuItem(data: { name: string; defaultPrice: number; active?: boolean }) {
   const [record] = await base()(T.MENU_ITEMS).create([{
     fields: {
       "Item Name": data.name,
-      "Category": data.category || undefined,
       "Default Price": data.defaultPrice,
       "Active": data.active !== false,
     } as any,
   }]);
   const f = record.fields as any;
-  return { id: record.id, name: f["Item Name"], category: f["Category"] || null, defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
+  return { id: record.id, name: f["Item Name"], defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
 }
 
-export async function updateMenuItem(id: string, data: Partial<{ name: string; category: string; defaultPrice: number; active: boolean }>) {
+export async function updateMenuItem(id: string, data: Partial<{ name: string; defaultPrice: number; active: boolean }>) {
   const fields: any = {};
   if (data.name !== undefined) fields["Item Name"] = data.name;
-  if (data.category !== undefined) fields["Category"] = data.category;
   if (data.defaultPrice !== undefined) fields["Default Price"] = data.defaultPrice;
   if (data.active !== undefined) fields["Active"] = data.active;
   const record = await base()(T.MENU_ITEMS).update(id, fields);
   const f = record.fields as any;
-  return { id: record.id, name: f["Item Name"], category: f["Category"] || null, defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
+  return { id: record.id, name: f["Item Name"], defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
 }
 
 export async function deleteMenuItem(id: string) {
@@ -141,7 +138,6 @@ export async function getDailyMenu(date?: string) {
       menuDate: f["Menu Date"],
       menuItemId: menuItemId || null,
       menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
-      category: (menuItemFields["Category"] as string) || null,
       priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,
@@ -179,7 +175,6 @@ export async function getAllDailyMenuEntries() {
       menuDate: f["Menu Date"],
       menuItemId: menuItemId || null,
       menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
-      category: (menuItemFields["Category"] as string) || null,
       priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,
@@ -214,7 +209,6 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       menuDate: f["Menu Date"],
       menuItemId: menuItemId || null,
       menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
-      category: (menuItemFields["Category"] as string) || null,
       priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,

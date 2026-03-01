@@ -52,11 +52,6 @@ export default function Home() {
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
-  // Group by category
-  const categories = useMemo(
-    () => Array.from(new Set(menuForDate.map((i) => i.category || "Other"))).sort(),
-    [menuForDate]
-  );
 
   return (
     <StoreLayout>
@@ -203,18 +198,8 @@ export default function Home() {
               <p className="text-muted-foreground text-sm">Try selecting a different date above.</p>
             </div>
           ) : (
-            categories.map((category) => {
-              const items = menuForDate.filter((i) => (i.category || "Other") === category);
-              return (
-                <div key={category} className="mb-8 last:mb-0">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="h-5 w-0.5 rounded-full bg-primary" />
-                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
-                      {category}
-                    </h3>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {items.map((item: DailyMenuItem) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {menuForDate.map((item: DailyMenuItem) => {
                       const soldOut = item.maxQty === 0;
                       const blocked = cutoffPassedToday || soldOut;
                       return (
@@ -247,10 +232,7 @@ export default function Home() {
                         </div>
                       );
                     })}
-                  </div>
-                </div>
-              );
-            })
+            </div>
           )}
         </div>
       </section>
