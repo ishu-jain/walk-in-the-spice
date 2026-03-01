@@ -129,6 +129,9 @@ export async function registerRoutes(
         mode: "payment",
         success_url: `${baseUrl}/order/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/checkout`,
+        // Pre-fill email so Stripe never prompts the customer to type one.
+        // If the customer didn't provide an email we generate a silent placeholder.
+        customer_email: customer.email || `${String(customer.mobileRaw || customer.phone || "").replace(/\D/g, "")}@noreply.invalid`,
         metadata: {
           customer_name: customer.name,
           customer_phone: customer.mobileRaw,
