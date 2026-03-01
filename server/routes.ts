@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { requireAdminAuth } from "./auth";
 import * as storage from "./airtable-storage";
 import { api } from "@shared/routes";
+import { getUncachableStripeClient } from "./stripeClient";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -92,7 +93,7 @@ export async function registerRoutes(
     }
   });
 
-  // Place order (public)
+  // Place order (public — direct, cash-on-delivery fallback)
   app.post(api.orders.create.path, async (req, res) => {
     try {
       const order = await storage.createOrder(req.body);
@@ -100,6 +101,86 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("Order creation error:", err);
       res.status(500).json({ message: err.message || "Failed to create order" });
+    }
+  });
+
+  // ─── STRIPE CHECKOUT ────────────────────────────────────────────────────────
+
+  // Create Stripe Checkout Session
+  app.post("/api/checkout/session", async (req, res) => {
+    try {
+      const { customer, orderForDate, orderType, deliveryPostcode, deliveryAddress, deliveryFee, notes, items } = req.body;
+
+      if (!items?.length) return res.status(400).json({ message: "No items in order" });
+
+      const stripe = await getUncachableStripeClient();
+      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(",")[0] || req.get("host")}`;
+
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ["card"],
+        line_items: items.map((item: any) => ({
+          price_data: {
+            currency: "usd",
+            unit_amount: Math.round(Number(item.priceEach) * 100),
+            product_data: { name: item.menuItemName },
+          },
+          quantity: item.quantity,
+        })),
+        mode: "payment",
+        success_url: `${baseUrl}/order/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/checkout`,
+        metadata: {
+          customer_name: customer.name,
+          customer_phone: customer.mobileRaw,
+          customer_email: customer.email || "",
+          order_for_date: orderForDate,
+          order_type: orderType,
+          delivery_postcode: deliveryPostcode || "",
+          delivery_address: deliveryAddress || "",
+          delivery_fee: String(deliveryFee || 0),
+          notes: notes || "",
+          items: JSON.stringify(items),
+        },
+      });
+
+      res.json({ url: session.url });
+    } catch (err: any) {
+      console.error("Stripe checkout session error:", err?.message);
+      res.status(500).json({ message: "Failed to create checkout session" });
+    }
+  });
+
+  // Order status by Stripe session ID (public — used by success page)
+  app.get("/api/order/by-session/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+
+      // Check Airtable first
+      const order = await storage.findOrderBySessionId(sessionId);
+      if (order) {
+        return res.json({
+          pending: false,
+          paid: true,
+          order: {
+            id: order.id,
+            orderNumber: order.orderNumber,
+            orderForDate: order.orderForDate,
+            orderType: order.orderType,
+            status: order.status,
+            total: order.total,
+            items: order.items,
+            customer: order.customer ? { name: order.customer.name } : null,
+          },
+        });
+      }
+
+      // Not yet in Airtable — check Stripe payment status
+      const stripe = await getUncachableStripeClient();
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      res.json({ pending: true, paid: session.payment_status === "paid" });
+    } catch (err: any) {
+      console.error("Order by session error:", err?.message);
+      res.status(500).json({ message: "Failed to fetch order status" });
     }
   });
 

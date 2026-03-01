@@ -15,9 +15,9 @@ A daily food ordering web app with a customer storefront and admin dashboard.
 - **Storefront**: Date picker showing orderable week (Mon–Sat), browse menu by selected date, add to cart (cart tied to selected date — date change clears cart), checkout (pickup or delivery), postcode validation
 - **Admin Dashboard**: Protected at `/admin/login`, manage daily menu entries, master menu items, view orders and customers
 - **Business rules**: Sunday banner, same-day 12PM cutoff (Sydney time) with WhatsApp CTA, delivery minimum $30, AU phone normalization (+61 format)
-- **Cash on delivery/pickup only** (no payment processing)
+- **Stripe payments**: Hosted Stripe Checkout (card payments). Orders only created after successful payment via webhook. Idempotency enforced via Stripe Payment Intent ID lookup in Airtable.
 - **Max 50 orders/day**
-- **Order confirmation**: Fetches from public `/api/order/:id` endpoint, shows order number, date, items
+- **Order confirmation**: `/order/success` polls `/api/order/by-session/:sessionId` until webhook creates the Airtable order. Falls back to manual `/order/:id` view.
 
 ## Airtable Tables (Base: apphKByhOldQioQJT)
 

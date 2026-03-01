@@ -2,14 +2,14 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
-import { useCreateOrder } from "@/hooks/use-orders";
+import { useCreateCheckoutSession } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2, MessageCircle } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,8 +29,8 @@ type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { items, orderType, setOrderType, deliveryFee, setDeliveryFee, getSubtotal, getTotal, clearCart, selectedDate } = useCart();
-  const createOrder = useCreateOrder();
+  const { items, orderType, setOrderType, deliveryFee, setDeliveryFee, getSubtotal, getTotal, selectedDate } = useCart();
+  const createCheckoutSession = useCreateCheckoutSession();
   const { data: settings } = useSettings();
 
   const [postcodeStatus, setPostcodeStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
@@ -46,7 +46,7 @@ export default function Checkout() {
   const deliveryMinimum = settings?.deliveryMinimumSubtotal || 0;
   const belowDeliveryMinimum = orderType === "Delivery" && subtotal < deliveryMinimum;
 
-  // Check postcode
+  // Check postcode via API
   useEffect(() => {
     if (orderType !== "Delivery" || !watchedPostcode || watchedPostcode.length < 3) {
       setPostcodeStatus("idle");
@@ -100,25 +100,27 @@ export default function Checkout() {
       return;
     }
 
-    createOrder.mutate({
-      customer: { name: data.name, mobileRaw: data.phone, email: data.email || undefined },
-      orderForDate,
-      orderType,
-      deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
-      deliveryAddress: orderType === "Delivery" ? data.address : undefined,
-      deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
-      notes: data.notes || undefined,
-      items: items.map((item) => ({
-        menuItemName: item.menuItem.menuItemName,
-        quantity: item.quantity,
-        priceEach: item.menuItem.priceToday,
-      })),
-    }, {
-      onSuccess: (order) => {
-        clearCart();
-        setLocation(`/order/${order.id}`);
+    createCheckoutSession.mutate(
+      {
+        customer: { name: data.name, mobileRaw: data.phone, email: data.email || undefined },
+        orderForDate,
+        orderType,
+        deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
+        deliveryAddress: orderType === "Delivery" ? data.address : undefined,
+        deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
+        notes: data.notes || undefined,
+        items: items.map((item) => ({
+          menuItemName: item.menuItem.menuItemName,
+          quantity: item.quantity,
+          priceEach: item.menuItem.priceToday,
+        })),
       },
-    });
+      {
+        onSuccess: ({ url }) => {
+          window.location.href = url;
+        },
+      }
+    );
   };
 
   return (
@@ -163,7 +165,6 @@ export default function Checkout() {
                 ))}
               </RadioGroup>
 
-              {/* Delivery minimum warning */}
               {orderType === "Delivery" && belowDeliveryMinimum && (
                 <div className="mt-3 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
                   <AlertCircle className="h-4 w-4 shrink-0" />
@@ -281,23 +282,24 @@ export default function Checkout() {
                   <span className="text-primary">${getTotal().toFixed(2)}</span>
                 </div>
               </div>
-              <div className="mt-6 bg-secondary/50 rounded-xl p-3 text-sm text-muted-foreground text-center">
-                Payment on {orderType === "Delivery" ? "delivery" : "pickup"}.
-              </div>
               <Button
                 type="submit"
                 form="checkout-form"
-                data-testid="button-place-order"
-                disabled={createOrder.isPending || !canSubmit}
-                className="w-full h-14 mt-4 rounded-xl text-lg font-bold shadow-lg shadow-primary/20"
+                data-testid="button-pay"
+                disabled={createCheckoutSession.isPending || !canSubmit}
+                className="w-full h-14 mt-6 rounded-xl text-lg font-bold shadow-lg shadow-primary/20 gap-2"
               >
-                {createOrder.isPending ? "Placing Order…" : `Place Order · $${getTotal().toFixed(2)}`}
+                <CreditCard className="h-5 w-5" />
+                {createCheckoutSession.isPending ? "Redirecting to payment…" : `Pay $${getTotal().toFixed(2)} · Secure Checkout`}
               </Button>
               {orderType === "Delivery" && belowDeliveryMinimum && (
                 <p className="text-xs text-center text-muted-foreground mt-2">
                   Add ${(deliveryMinimum - subtotal).toFixed(2)} more to your order to enable delivery.
                 </p>
               )}
+              <p className="text-xs text-center text-muted-foreground mt-3">
+                Powered by Stripe · Your card details are never shared with us
+              </p>
             </div>
           </div>
         </div>

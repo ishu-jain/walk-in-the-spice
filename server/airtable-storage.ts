@@ -408,6 +408,26 @@ export interface CreateOrderInput {
   deliveryFee: number;
   notes?: string;
   items: { menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
+  stripePaymentIntentId?: string;
+  stripeCheckoutSessionId?: string;
+}
+
+export async function findOrderByPaymentIntentId(paymentIntentId: string) {
+  const records = await base()(T.ORDERS).select({
+    filterByFormula: `{Stripe Payment Intent ID} = '${paymentIntentId}'`,
+    maxRecords: 1,
+  }).all();
+  if (!records.length) return null;
+  return enrichOrder(records[0]);
+}
+
+export async function findOrderBySessionId(sessionId: string) {
+  const records = await base()(T.ORDERS).select({
+    filterByFormula: `{Stripe Checkout Session ID} = '${sessionId}'`,
+    maxRecords: 1,
+  }).all();
+  if (!records.length) return null;
+  return enrichOrder(records[0]);
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -427,6 +447,9 @@ export async function createOrder(input: CreateOrderInput) {
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
       "Delivery Fee": input.deliveryFee,
       "Status": "New",
+      ...(input.stripePaymentIntentId ? { "Payment Status": "Paid" } : {}),
+      ...(input.stripePaymentIntentId ? { "Stripe Payment Intent ID": input.stripePaymentIntentId } : {}),
+      ...(input.stripeCheckoutSessionId ? { "Stripe Checkout Session ID": input.stripeCheckoutSessionId } : {}),
       ...(input.notes ? { "Notes": input.notes } : {}),
     } as any,
   }]);

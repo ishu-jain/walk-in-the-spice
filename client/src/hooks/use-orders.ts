@@ -54,6 +54,14 @@ export function useCreateOrder() {
   });
 }
 
+export function useCreateCheckoutSession() {
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (data: any): Promise<{ url: string }> => apiFetch("POST", "/api/checkout/session", data),
+    onError: (e: Error) => toast({ title: "Payment setup failed", description: e.message, variant: "destructive" }),
+  });
+}
+
 export function useUpdateOrder() {
   const qc = useQueryClient();
   const { toast } = useToast();

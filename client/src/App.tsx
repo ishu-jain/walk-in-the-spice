@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 // Store pages
 import Home from "./pages/store/Home";
 import Checkout from "./pages/store/Checkout";
+import OrderSuccess from "./pages/store/OrderSuccess";
 import OrderConfirmation from "./pages/store/OrderConfirmation";
 
 // Admin pages
@@ -41,6 +42,7 @@ function Router() {
       {/* Storefront */}
       <Route path="/" component={Home} />
       <Route path="/checkout" component={Checkout} />
+      <Route path="/order/success" component={OrderSuccess} />
       <Route path="/order/:id" component={OrderConfirmation} />
 
       {/* Admin auth */}

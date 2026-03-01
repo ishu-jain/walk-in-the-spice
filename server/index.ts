@@ -3,6 +3,9 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { setupAuth, registerAuthRoutes } from "./auth";
+import { processStripeWebhook } from "./webhookHandlers";
+import { getStripeSync } from "./stripeClient";
+import { runMigrations } from "stripe-replit-sync";
 
 const app = express();
 const httpServer = createServer(app);
@@ -12,6 +15,25 @@ declare module "http" {
     rawBody: unknown;
   }
 }
+
+// Register Stripe webhook route BEFORE express.json() so rawBody capture works cleanly
+// We rely on the rawBody stored in the verify callback below for signature verification
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    const signature = req.headers["stripe-signature"];
+    if (!signature) return res.status(400).json({ error: "Missing stripe-signature" });
+    try {
+      const sig = Array.isArray(signature) ? signature[0] : signature;
+      await processStripeWebhook(req.body as Buffer, sig);
+      res.json({ received: true });
+    } catch (err: any) {
+      console.error("Stripe webhook error:", err.message);
+      res.status(400).json({ error: "Webhook processing failed" });
+    }
+  }
+);
 
 app.use(
   express.json({
@@ -64,6 +86,21 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize Stripe schema + managed webhook
+  try {
+    const databaseUrl = process.env.DATABASE_URL!;
+    await runMigrations({ databaseUrl });
+    const stripeSync = await getStripeSync();
+    const webhookBaseUrl = `https://${process.env.REPLIT_DOMAINS?.split(",")[0] || "localhost:5000"}`;
+    await stripeSync.findOrCreateManagedWebhook(`${webhookBaseUrl}/api/stripe/webhook`);
+    stripeSync.syncBackfill()
+      .then(() => log("Stripe data sync complete"))
+      .catch((err: any) => log(`Stripe sync error: ${err?.message}`));
+    log("Stripe initialized");
+  } catch (err: any) {
+    log(`Stripe init error (non-fatal): ${err?.message}`);
+  }
+
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
