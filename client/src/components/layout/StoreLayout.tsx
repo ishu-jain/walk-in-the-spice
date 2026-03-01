@@ -52,8 +52,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                         {items.map((item) => (
                           <div key={item.menuItem.id} className="flex gap-4 group">
                             <div className="flex-1 space-y-1">
-                              <h4 className="font-semibold text-foreground">{item.menuItem.name}</h4>
-                              <p className="text-primary font-medium">${Number(item.menuItem.price).toFixed(2)}</p>
+                              <h4 className="font-semibold text-foreground">{item.menuItem.menuItemName}</h4>
+                              <p className="text-primary font-medium">£{Number(item.menuItem.priceToday).toFixed(2)}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
                               <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">
@@ -90,7 +90,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                       <Separator />
                       <div className="flex justify-between font-medium text-lg">
                         <span>Subtotal</span>
-                        <span>${getSubtotal().toFixed(2)}</span>
+                        <span>£{getSubtotal().toFixed(2)}</span>
                       </div>
                       <Link href="/checkout" onClick={() => setIsOpen(false)}>
                         <Button className="w-full rounded-xl h-14 text-lg font-semibold shadow-lg shadow-primary/25 hover:-translate-y-0.5 transition-all">
@@ -116,7 +116,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
           <p className="font-display font-medium text-lg text-foreground mb-2">Walk In The Spice</p>
           <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
           <div className="mt-6">
-            <Link href="/admin/orders" className="text-sm text-primary hover:underline">Admin Login</Link>
+            <Link href="/admin/login" className="text-sm text-primary hover:underline">Admin</Link>
           </div>
         </div>
       </footer>

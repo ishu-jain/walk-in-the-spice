@@ -42,11 +42,21 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-border mt-auto">
-          <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-200 font-medium">
+        <div className="p-4 border-t border-border mt-auto space-y-1">
+          <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-all duration-200 font-medium">
             <LogOut className="h-5 w-5" />
-            Exit Admin
+            View Store
           </Link>
+          <button
+            onClick={async () => {
+              await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
+              window.location.href = "/admin/login";
+            }}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-200 font-medium"
+          >
+            <LogOut className="h-5 w-5" />
+            Log Out
+          </button>
         </div>
       </aside>
 

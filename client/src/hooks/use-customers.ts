@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@shared/routes";
+import type { Customer } from "@shared/schema";
 
 export function useCustomers() {
-  return useQuery({
-    queryKey: [api.customers.list.path],
+  return useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
     queryFn: async () => {
-      const res = await fetch(api.customers.list.path, { credentials: "include" });
+      const res = await fetch("/api/customers", { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch customers");
-      return api.customers.list.responses[200].parse(await res.json());
+      return res.json();
     },
   });
 }

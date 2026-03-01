@@ -1,0 +1,59 @@
+# Walk In The Spice
+
+A daily food ordering web app with a customer storefront and admin dashboard.
+
+## Architecture
+
+- **Frontend**: React + Vite + TailwindCSS + shadcn/ui (port 5000)
+- **Backend**: Express.js (Node.js)
+- **Data**: Airtable Base `apphKByhOldQioQJT` via REST API (all business data)
+- **Sessions**: PostgreSQL (`connect-pg-simple`) — only used for admin session storage
+- **Auth**: Simple username/password session auth (no passport)
+
+## Key Features
+
+- **Storefront**: Browse today's daily menu, add to cart, checkout (pickup or delivery), postcode validation against Airtable Delivery Zones
+- **Admin Dashboard**: Protected at `/admin/login`, manage daily menu entries, master menu items, view orders and customers
+- **Cash on delivery/pickup only** (no payment processing)
+- **Max 50 orders/day**
+
+## Airtable Tables (Base: apphKByhOldQioQJT)
+
+| Table | ID |
+|---|---|
+| Settings | tblcNyR4NE2JwrkA9 |
+| Delivery Zones | tblrew7fAEq9BAt57 |
+| Customers | tblqi76IqvFtHoGTs |
+| Menu Items | tblgVyJYiAkKMROnN |
+| Daily Menu | tblPJUY56d49dHQQn |
+| Orders | tblzjHHiYF4tnuOb4 |
+| Order Items | tbl9tUGXF13CyOHWS |
+
+## Environment Variables / Secrets
+
+- `AIRTABLE_API_TOKEN` — Airtable personal access token
+- `SESSION_SECRET` — Express session secret
+- `DATABASE_URL` — PostgreSQL connection string (session store only)
+- `ADMIN_USERNAME` — Admin login username (default: admin)
+- `ADMIN_PASSWORD` — Admin login password (default: walkinthespice)
+
+## Key Files
+
+- `server/airtable-storage.ts` — All Airtable CRUD operations
+- `server/auth.ts` — Session setup + admin login/logout/me endpoints
+- `server/routes.ts` — API routes (public + admin protected)
+- `shared/schema.ts` — TypeScript types (no Drizzle tables, pure Airtable types)
+- `client/src/store/use-cart.ts` — Cart store using DailyMenuItem
+- `client/src/hooks/use-menu-items.ts` — Hooks for menu items + daily menu
+- `client/src/hooks/use-orders.ts` — Hooks for orders
+- `client/src/pages/admin/Login.tsx` — Admin login page
+
+## Admin Routes
+
+Protected via `requireAdminAuth` middleware. All `/api/menu-items`, `/api/daily-menu/all`, `/api/customers`, `/api/orders` (GET/PUT) require admin session.
+
+Public routes: `GET /api/settings`, `GET /api/delivery-zones`, `GET /api/daily-menu`, `POST /api/orders`.
+
+## Currency
+
+All prices displayed in GBP (£).

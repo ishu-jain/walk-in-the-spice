@@ -1,0 +1,410 @@
+import Airtable from "airtable";
+
+const BASE_ID = "apphKByhOldQioQJT";
+
+const T = {
+  SETTINGS: "tblcNyR4NE2JwrkA9",
+  DELIVERY_ZONES: "tblrew7fAEq9BAt57",
+  CUSTOMERS: "tblqi76IqvFtHoGTs",
+  MENU_ITEMS: "tblgVyJYiAkKMROnN",
+  DAILY_MENU: "tblPJUY56d49dHQQn",
+  ORDERS: "tblzjHHiYF4tnuOb4",
+  ORDER_ITEMS: "tbl9tUGXF13CyOHWS",
+};
+
+function getBase() {
+  if (!process.env.AIRTABLE_API_TOKEN) throw new Error("AIRTABLE_API_TOKEN not set");
+  return new Airtable({ apiKey: process.env.AIRTABLE_API_TOKEN }).base(BASE_ID);
+}
+
+function base() { return getBase(); }
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+
+export async function getSettings() {
+  const records = await base()(T.SETTINGS).select({ maxRecords: 1 }).all();
+  if (!records.length) return null;
+  const f = records[0].fields as any;
+  return {
+    id: records[0].id,
+    timezone: f["Timezone"] || "UTC",
+    dailyCutoffTime: f["Daily cutoff time"] || "12:00",
+    afterCutoffMessage: f["After cutoff message"] || "Ordering is closed for today.",
+    whatsappLink: f["WhatsApp link"] || null,
+    deliveryMinimumSubtotal: f["Delivery minimum subtotal"] || 0,
+    pickupAddress: f["Pickup address"] || "",
+    pickupWindowText: f["Pickup window text"] || "",
+  };
+}
+
+// ─── DELIVERY ZONES ───────────────────────────────────────────────────────────
+
+export async function getDeliveryZones() {
+  const records = await base()(T.DELIVERY_ZONES).select({
+    filterByFormula: "{Active} = 1",
+  }).all();
+  return records.map((r) => {
+    const f = r.fields as any;
+    return {
+      id: r.id,
+      postcode: (f["Postcode"] || "").toString().toUpperCase().replace(/\s+/g, ""),
+      deliveryFee: f["Delivery Fee"] || 0,
+      notes: f["Notes"] || null,
+    };
+  });
+}
+
+export async function getDeliveryFeeForPostcode(postcode: string): Promise<number | null> {
+  const clean = postcode.toUpperCase().replace(/\s+/g, "");
+  const zones = await getDeliveryZones();
+  const match = zones.find((z) => z.postcode === clean);
+  return match ? match.deliveryFee : null;
+}
+
+// ─── MENU ITEMS ───────────────────────────────────────────────────────────────
+
+export async function getMenuItems() {
+  const records = await base()(T.MENU_ITEMS).select().all();
+  return records.map((r) => {
+    const f = r.fields as any;
+    return {
+      id: r.id,
+      name: f["Item Name"] || "",
+      category: f["Category"] || null,
+      defaultPrice: f["Default Price"] || 0,
+      active: f["Active"] !== false,
+    };
+  });
+}
+
+export async function createMenuItem(data: { name: string; category?: string; defaultPrice: number; active?: boolean }) {
+  const [record] = await base()(T.MENU_ITEMS).create([{
+    fields: {
+      "Item Name": data.name,
+      "Category": data.category || undefined,
+      "Default Price": data.defaultPrice,
+      "Active": data.active !== false,
+    } as any,
+  }]);
+  const f = record.fields as any;
+  return { id: record.id, name: f["Item Name"], category: f["Category"] || null, defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
+}
+
+export async function updateMenuItem(id: string, data: Partial<{ name: string; category: string; defaultPrice: number; active: boolean }>) {
+  const fields: any = {};
+  if (data.name !== undefined) fields["Item Name"] = data.name;
+  if (data.category !== undefined) fields["Category"] = data.category;
+  if (data.defaultPrice !== undefined) fields["Default Price"] = data.defaultPrice;
+  if (data.active !== undefined) fields["Active"] = data.active;
+  const record = await base()(T.MENU_ITEMS).update(id, fields);
+  const f = record.fields as any;
+  return { id: record.id, name: f["Item Name"], category: f["Category"] || null, defaultPrice: f["Default Price"] || 0, active: f["Active"] !== false };
+}
+
+export async function deleteMenuItem(id: string) {
+  await base()(T.MENU_ITEMS).destroy(id);
+}
+
+// ─── DAILY MENU ───────────────────────────────────────────────────────────────
+
+export async function getDailyMenu(date?: string) {
+  const targetDate = date || new Date().toISOString().split("T")[0];
+  const records = await base()(T.DAILY_MENU).select({
+    filterByFormula: `AND({Menu Date} = '${targetDate}', {Available} = 1, {Ordering Enabled} = 1)`,
+  }).all();
+
+  // Fetch menu item details for each daily menu entry
+  const menuItemIds = records
+    .map((r) => (r.fields as any)["Menu Item"]?.[0])
+    .filter(Boolean);
+
+  const menuItemMap: Record<string, any> = {};
+  if (menuItemIds.length > 0) {
+    const itemRecords = await base()(T.MENU_ITEMS).select({
+      filterByFormula: `OR(${menuItemIds.map((id: string) => `RECORD_ID()='${id}'`).join(",")})`,
+    }).all();
+    itemRecords.forEach((r) => {
+      menuItemMap[r.id] = r.fields;
+    });
+  }
+
+  return records.map((r) => {
+    const f = r.fields as any;
+    const menuItemId = f["Menu Item"]?.[0];
+    const menuItemFields = menuItemMap[menuItemId] || {};
+    return {
+      id: r.id,
+      menuDate: f["Menu Date"],
+      menuItemId: menuItemId || null,
+      menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
+      category: (menuItemFields["Category"] as string) || null,
+      priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
+      available: f["Available"] !== false,
+      orderingEnabled: f["Ordering Enabled"] !== false,
+      maxQty: f["Max Qty"] || null,
+    };
+  });
+}
+
+export async function getAllDailyMenuEntries() {
+  const records = await base()(T.DAILY_MENU).select({
+    sort: [{ field: "Menu Date", direction: "desc" }],
+    maxRecords: 200,
+  }).all();
+
+  const menuItemIds = records
+    .map((r) => (r.fields as any)["Menu Item"]?.[0])
+    .filter(Boolean);
+
+  const menuItemMap: Record<string, any> = {};
+  if (menuItemIds.length > 0) {
+    const itemRecords = await base()(T.MENU_ITEMS).select({
+      filterByFormula: `OR(${menuItemIds.map((id: string) => `RECORD_ID()='${id}'`).join(",")})`,
+    }).all();
+    itemRecords.forEach((r) => {
+      menuItemMap[r.id] = r.fields;
+    });
+  }
+
+  return records.map((r) => {
+    const f = r.fields as any;
+    const menuItemId = f["Menu Item"]?.[0];
+    const menuItemFields = menuItemMap[menuItemId] || {};
+    return {
+      id: r.id,
+      menuDate: f["Menu Date"],
+      menuItemId: menuItemId || null,
+      menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
+      category: (menuItemFields["Category"] as string) || null,
+      priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
+      available: f["Available"] !== false,
+      orderingEnabled: f["Ordering Enabled"] !== false,
+      maxQty: f["Max Qty"] || null,
+    };
+  });
+}
+
+export async function createDailyMenuItem(data: {
+  menuDate: string;
+  menuItemId: string;
+  priceToday: number;
+  available?: boolean;
+  orderingEnabled?: boolean;
+  maxQty?: number | null;
+}) {
+  const [record] = await base()(T.DAILY_MENU).create([{
+    fields: {
+      "Menu Date": data.menuDate,
+      "Menu Item": [data.menuItemId],
+      "Price Today": data.priceToday,
+      "Available": data.available !== false,
+      "Ordering Enabled": data.orderingEnabled !== false,
+      ...(data.maxQty != null ? { "Max Qty": data.maxQty } : {}),
+    } as any,
+  }]);
+  const f = record.fields as any;
+  return { id: record.id, menuDate: f["Menu Date"], menuItemId: (f["Menu Item"] as string[])?.[0] || null, priceToday: f["Price Today"] || 0, available: f["Available"] !== false, orderingEnabled: f["Ordering Enabled"] !== false, maxQty: f["Max Qty"] || null };
+}
+
+export async function updateDailyMenuItem(id: string, data: Partial<{
+  priceToday: number;
+  available: boolean;
+  orderingEnabled: boolean;
+  maxQty: number | null;
+}>) {
+  const fields: any = {};
+  if (data.priceToday !== undefined) fields["Price Today"] = data.priceToday;
+  if (data.available !== undefined) fields["Available"] = data.available;
+  if (data.orderingEnabled !== undefined) fields["Ordering Enabled"] = data.orderingEnabled;
+  if (data.maxQty !== undefined) fields["Max Qty"] = data.maxQty;
+  const record = await base()(T.DAILY_MENU).update(id, fields);
+  const f = record.fields as any;
+  return { id: record.id, menuDate: f["Menu Date"], priceToday: f["Price Today"] || 0, available: f["Available"] !== false, orderingEnabled: f["Ordering Enabled"] !== false, maxQty: f["Max Qty"] || null };
+}
+
+export async function deleteDailyMenuItem(id: string) {
+  await base()(T.DAILY_MENU).destroy(id);
+}
+
+// ─── CUSTOMERS ────────────────────────────────────────────────────────────────
+
+function normalizePhone(phone: string) {
+  return phone.replace(/\D/g, "");
+}
+
+export async function getCustomers() {
+  const records = await base()(T.CUSTOMERS).select({
+    sort: [{ field: "Customer Name", direction: "asc" }],
+  }).all();
+  return records.map((r) => {
+    const f = r.fields as any;
+    return {
+      id: r.id,
+      name: f["Customer Name"] || "",
+      mobileRaw: f["Mobile Raw"] || "",
+      email: f["Email"] || null,
+      totalOrders: f["Total Orders"] || 0,
+    };
+  });
+}
+
+export async function findCustomerByPhone(phone: string) {
+  const normalized = normalizePhone(phone);
+  const records = await base()(T.CUSTOMERS).select({
+    filterByFormula: `OR({Mobile Raw} = '${phone}', {Mobile Normalized} = '${normalized}')`,
+    maxRecords: 1,
+  }).all();
+  if (!records.length) return null;
+  const f = records[0].fields as any;
+  return { id: records[0].id, name: f["Customer Name"] || "", mobileRaw: f["Mobile Raw"] || "", email: f["Email"] || null };
+}
+
+export async function createCustomer(data: { name: string; mobileRaw: string; email?: string }) {
+  const [record] = await base()(T.CUSTOMERS).create([{
+    fields: {
+      "Customer Name": data.name,
+      "Mobile Raw": data.mobileRaw,
+      "Mobile Normalized": normalizePhone(data.mobileRaw),
+      ...(data.email ? { "Email": data.email } : {}),
+    } as any,
+  }]);
+  const f = record.fields as any;
+  return { id: record.id, name: f["Customer Name"] || "", mobileRaw: f["Mobile Raw"] || "", email: f["Email"] || null };
+}
+
+// ─── ORDERS ───────────────────────────────────────────────────────────────────
+
+async function enrichOrder(orderRecord: any) {
+  const f = orderRecord.fields as any;
+  const customerId = f["Customer"]?.[0];
+  const orderItemIds: string[] = f["Order Items"] || [];
+
+  const [customerRecord, orderItemRecords] = await Promise.all([
+    customerId
+      ? base()(T.CUSTOMERS).find(customerId).catch(() => null)
+      : Promise.resolve(null),
+    orderItemIds.length > 0
+      ? base()(T.ORDER_ITEMS).select({
+          filterByFormula: `OR(${orderItemIds.map((id) => `RECORD_ID()='${id}'`).join(",")})`,
+        }).all()
+      : Promise.resolve([]),
+  ]);
+
+  const customer = customerRecord
+    ? {
+        id: customerRecord.id,
+        name: (customerRecord.fields as any)["Customer Name"] || "",
+        mobileRaw: (customerRecord.fields as any)["Mobile Raw"] || "",
+        email: (customerRecord.fields as any)["Email"] || null,
+      }
+    : null;
+
+  const items = orderItemRecords.map((ir) => {
+    const fi = ir.fields as any;
+    return {
+      id: ir.id,
+      menuItemName: fi["Menu Item"] || "",
+      quantity: fi["Quantity"] || 1,
+      specialInstructions: fi["Special Instructions"] || null,
+      lineItemTotal: fi["Line Item Total"] || 0,
+    };
+  });
+
+  return {
+    id: orderRecord.id,
+    orderNumber: f["Order #"] || null,
+    createdAt: f["Created"] || null,
+    orderForDate: f["Order For Date"] || null,
+    customer,
+    orderType: f["Order Type"] || "pickup",
+    deliveryPostcode: f["Delivery Postcode"] || null,
+    deliveryAddress: f["Delivery Address"] || null,
+    deliveryFee: f["Delivery Fee"] || 0,
+    subtotal: f["Subtotal"] || 0,
+    total: f["Total"] || 0,
+    paymentStatus: f["Payment Status"] || "Pending",
+    status: f["Status"] || "Pending",
+    notes: f["Notes"] || null,
+    items,
+  };
+}
+
+export async function getOrders(filters?: { date?: string; status?: string }) {
+  let formula = "";
+  const conditions: string[] = [];
+  if (filters?.date) conditions.push(`{Order For Date} = '${filters.date}'`);
+  if (filters?.status) conditions.push(`{Status} = '${filters.status}'`);
+  if (conditions.length === 1) formula = conditions[0];
+  else if (conditions.length > 1) formula = `AND(${conditions.join(",")})`;
+
+  const records = await base()(T.ORDERS).select({
+    ...(formula ? { filterByFormula: formula } : {}),
+    sort: [{ field: "Created", direction: "desc" }],
+    maxRecords: 200,
+  }).all();
+
+  return Promise.all(records.map(enrichOrder));
+}
+
+export async function getOrder(id: string) {
+  const record = await base()(T.ORDERS).find(id).catch(() => null);
+  if (!record) return null;
+  return enrichOrder(record);
+}
+
+export interface CreateOrderInput {
+  customer: { name: string; mobileRaw: string; email?: string };
+  orderForDate: string;
+  orderType: "Delivery" | "Pickup";
+  deliveryPostcode?: string;
+  deliveryAddress?: string;
+  deliveryFee: number;
+  notes?: string;
+  items: { menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
+}
+
+export async function createOrder(input: CreateOrderInput) {
+  // 1. Find or create customer
+  let customer = await findCustomerByPhone(input.customer.mobileRaw);
+  if (!customer) {
+    customer = await createCustomer(input.customer);
+  }
+
+  // 2. Create the order record
+  const [orderRecord] = await base()(T.ORDERS).create([{
+    fields: {
+      "Customer": [customer.id],
+      "Order For Date": input.orderForDate,
+      "Order Type": input.orderType,
+      ...(input.deliveryPostcode ? { "Delivery Postcode": input.deliveryPostcode } : {}),
+      ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
+      "Delivery Fee": input.deliveryFee,
+      "Payment Status": "Pending",
+      "Status": "Pending",
+      ...(input.notes ? { "Notes": input.notes } : {}),
+    } as any,
+  }]);
+
+  // 3. Create order items (linked to order)
+  if (input.items.length > 0) {
+    await base()(T.ORDER_ITEMS).create(
+      input.items.map((item) => ({
+        fields: {
+          "Order": [orderRecord.id],
+          "Menu Item": item.menuItemName,
+          "Quantity": item.quantity,
+          "Line Item Total": item.priceEach * item.quantity,
+          ...(item.specialInstructions ? { "Special Instructions": item.specialInstructions } : {}),
+        } as any,
+      }))
+    );
+  }
+
+  // 4. Return the full order
+  return getOrder(orderRecord.id);
+}
+
+export async function updateOrderStatus(id: string, status: string) {
+  await base()(T.ORDERS).update(id, { "Status": status } as any);
+  return getOrder(id);
+}

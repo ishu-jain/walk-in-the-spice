@@ -1,103 +1,93 @@
-import { pgTable, text, serial, integer, boolean, timestamp, numeric } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod";
+// Airtable-backed type definitions for Walk In The Spice
 
-export const customers = pgTable("customers", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email"),
-  phone: text("phone").notNull(),
-  address: text("address"),
-  postcode: text("postcode"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export interface AppSettings {
+  id: string;
+  timezone: string;
+  dailyCutoffTime: string;  // e.g. "14:00"
+  afterCutoffMessage: string;
+  whatsappLink: string | null;
+  deliveryMinimumSubtotal: number;
+  pickupAddress: string;
+  pickupWindowText: string;
+}
 
-export const menuItems = pgTable("menu_items", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  description: text("description"),
-  price: numeric("price").notNull(),
-  isAvailable: boolean("is_available").default(true),
-  availableDate: timestamp("available_date").defaultNow(), // To filter today's menu
-});
+export interface DeliveryZone {
+  id: string;
+  postcode: string;
+  deliveryFee: number;
+  notes: string | null;
+}
 
-export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
-  customerId: integer("customer_id").notNull(),
-  orderType: text("order_type").notNull(), // 'delivery' or 'pickup'
-  status: text("status").notNull().default('pending'), // 'pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'
-  subtotal: numeric("subtotal").notNull(),
-  deliveryCharge: numeric("delivery_charge").default('0'),
-  totalAmount: numeric("total_amount").notNull(),
-  paymentStatus: text("payment_status").notNull().default('pending'), // 'pending', 'paid'
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export interface MenuItem {
+  id: string;
+  name: string;
+  category: string | null;
+  defaultPrice: number;
+  active: boolean;
+}
 
-export const orderItems = pgTable("order_items", {
-  id: serial("id").primaryKey(),
-  orderId: integer("order_id").notNull(),
-  menuItemId: integer("menu_item_id").notNull(),
-  quantity: integer("quantity").notNull(),
-  priceAtTime: numeric("price_at_time").notNull(),
-});
+export interface DailyMenuItem {
+  id: string;
+  menuDate: string;
+  menuItemId: string | null;
+  menuItemName: string;
+  category: string | null;
+  priceToday: number;
+  available: boolean;
+  orderingEnabled: boolean;
+  maxQty: number | null;
+}
 
-// Relations
-export const ordersRelations = relations(orders, ({ one, many }) => ({
-  customer: one(customers, {
-    fields: [orders.customerId],
-    references: [customers.id],
-  }),
-  items: many(orderItems),
-}));
+export interface Customer {
+  id: string;
+  name: string;
+  mobileRaw: string;
+  email: string | null;
+  totalOrders?: number;
+}
 
-export const orderItemsRelations = relations(orderItems, ({ one }) => ({
-  order: one(orders, {
-    fields: [orderItems.orderId],
-    references: [orders.id],
-  }),
-  menuItem: one(menuItems, {
-    fields: [orderItems.menuItemId],
-    references: [menuItems.id],
-  }),
-}));
+export interface OrderItem {
+  id: string;
+  menuItemName: string;
+  quantity: number;
+  specialInstructions: string | null;
+  lineItemTotal: number;
+}
 
-export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
-export const insertMenuItemSchema = createInsertSchema(menuItems).omit({ id: true, availableDate: true });
-export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true });
-export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
+export interface Order {
+  id: string;
+  orderNumber: number | null;
+  createdAt: string | null;
+  orderForDate: string | null;
+  customer: Customer | null;
+  orderType: string;
+  deliveryPostcode: string | null;
+  deliveryAddress: string | null;
+  deliveryFee: number;
+  subtotal: number;
+  total: number;
+  paymentStatus: string;
+  status: string;
+  notes: string | null;
+  items: OrderItem[];
+}
 
-// Explicit API Contract Types
-export type Customer = typeof customers.$inferSelect;
-export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
-
-export type MenuItem = typeof menuItems.$inferSelect;
-export type InsertMenuItem = z.infer<typeof insertMenuItemSchema>;
-
-export type Order = typeof orders.$inferSelect;
-export type InsertOrder = z.infer<typeof insertOrderSchema>;
-
-export type OrderItem = typeof orderItems.$inferSelect;
-export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
-
-// Custom Order Creation Request
-export const createOrderRequestSchema = z.object({
-  customer: insertCustomerSchema.extend({
-    // Make these optional since the customer might already exist or we just capture what we get
-    id: z.number().optional(),
-  }),
-  orderType: z.enum(['delivery', 'pickup']),
-  items: z.array(z.object({
-    menuItemId: z.number(),
-    quantity: z.number(),
-    priceAtTime: z.union([z.string(), z.number()]).transform(val => String(val)),
-  }))
-});
-export type CreateOrderRequest = z.infer<typeof createOrderRequestSchema>;
-
-export type OrderResponse = Order & { 
-  customer: Customer;
-  items: (OrderItem & { menuItem: MenuItem })[] 
-};
-
-export type UpdateOrderRequest = Partial<InsertOrder>;
+export interface CreateOrderRequest {
+  customer: {
+    name: string;
+    mobileRaw: string;
+    email?: string;
+  };
+  orderForDate: string;
+  orderType: "Delivery" | "Pickup";
+  deliveryPostcode?: string;
+  deliveryAddress?: string;
+  deliveryFee: number;
+  notes?: string;
+  items: {
+    menuItemName: string;
+    quantity: number;
+    priceEach: number;
+    specialInstructions?: string;
+  }[];
+}

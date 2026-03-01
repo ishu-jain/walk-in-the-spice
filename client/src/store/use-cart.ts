@@ -1,48 +1,47 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { MenuItem } from '@shared/schema';
+import type { DailyMenuItem } from '@shared/schema';
 
 export interface CartItem {
-  menuItem: MenuItem;
+  menuItem: DailyMenuItem;
   quantity: number;
 }
 
 interface CartStore {
   items: CartItem[];
-  orderType: 'pickup' | 'delivery';
+  orderType: 'Pickup' | 'Delivery';
+  deliveryFee: number;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-  setOrderType: (type: 'pickup' | 'delivery') => void;
-  addItem: (item: MenuItem) => void;
-  removeItem: (itemId: number) => void;
-  updateQuantity: (itemId: number, quantity: number) => void;
+  setOrderType: (type: 'Pickup' | 'Delivery') => void;
+  setDeliveryFee: (fee: number) => void;
+  addItem: (item: DailyMenuItem) => void;
+  removeItem: (itemId: string) => void;
+  updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
   getSubtotal: () => number;
   getTotal: () => number;
 }
 
-const DELIVERY_CHARGE = 5.00;
-
 export const useCart = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
-      orderType: 'pickup',
+      orderType: 'Pickup',
+      deliveryFee: 0,
       isOpen: false,
-      
+
       setIsOpen: (isOpen) => set({ isOpen }),
-      
       setOrderType: (type) => set({ orderType: type }),
-      
+      setDeliveryFee: (fee) => set({ deliveryFee: fee }),
+
       addItem: (item) => {
         set((state) => {
-          const existingItem = state.items.find((i) => i.menuItem.id === item.id);
-          if (existingItem) {
+          const existing = state.items.find((i) => i.menuItem.id === item.id);
+          if (existing) {
             return {
               items: state.items.map((i) =>
-                i.menuItem.id === item.id
-                  ? { ...i, quantity: i.quantity + 1 }
-                  : i
+                i.menuItem.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
               ),
               isOpen: true,
             };
@@ -50,37 +49,31 @@ export const useCart = create<CartStore>()(
           return { items: [...state.items, { menuItem: item, quantity: 1 }], isOpen: true };
         });
       },
-      
-      removeItem: (itemId) => {
-        set((state) => ({
-          items: state.items.filter((i) => i.menuItem.id !== itemId),
-        }));
-      },
-      
-      updateQuantity: (itemId, quantity) => {
-        set((state) => ({
-          items: quantity > 0 
-            ? state.items.map((i) => i.menuItem.id === itemId ? { ...i, quantity } : i)
-            : state.items.filter((i) => i.menuItem.id !== itemId),
-        }));
-      },
-      
-      clearCart: () => set({ items: [] }),
-      
-      getSubtotal: () => {
-        return get().items.reduce((total, item) => {
-          return total + (Number(item.menuItem.price) * item.quantity);
-        }, 0);
-      },
-      
+
+      removeItem: (itemId) => set((state) => ({
+        items: state.items.filter((i) => i.menuItem.id !== itemId),
+      })),
+
+      updateQuantity: (itemId, quantity) => set((state) => ({
+        items: quantity > 0
+          ? state.items.map((i) => i.menuItem.id === itemId ? { ...i, quantity } : i)
+          : state.items.filter((i) => i.menuItem.id !== itemId),
+      })),
+
+      clearCart: () => set({ items: [], deliveryFee: 0 }),
+
+      getSubtotal: () => get().items.reduce((total, item) => (
+        total + (Number(item.menuItem.priceToday) * item.quantity)
+      ), 0),
+
       getTotal: () => {
         const subtotal = get().getSubtotal();
-        const deliveryCharge = get().orderType === 'delivery' ? DELIVERY_CHARGE : 0;
-        return subtotal + deliveryCharge;
-      }
+        const fee = get().orderType === 'Delivery' ? get().deliveryFee : 0;
+        return subtotal + fee;
+      },
     }),
     {
-      name: 'food-order-cart',
+      name: 'wits-cart',
       partialize: (state) => ({ items: state.items, orderType: state.orderType }),
     }
   )

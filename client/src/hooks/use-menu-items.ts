@@ -1,89 +1,120 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
-import type { InsertMenuItem } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import type { MenuItem, DailyMenuItem } from "@shared/schema";
 
-export function useMenuItems() {
-  return useQuery({
-    queryKey: [api.menuItems.list.path],
-    queryFn: async () => {
-      const res = await fetch(api.menuItems.list.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch menu items");
-      return api.menuItems.list.responses[200].parse(await res.json());
-    },
+async function apiFetch(method: string, path: string, body?: any) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    credentials: "include",
   });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: res.statusText }));
+    throw new Error(err.message || "Request failed");
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ─── Master menu items (admin) ────────────────────────────────────────────────
+export function useMenuItems() {
+  return useQuery<MenuItem[]>({ queryKey: ["/api/menu-items"] });
 }
 
 export function useCreateMenuItem() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   const { toast } = useToast();
-  
   return useMutation({
-    mutationFn: async (data: InsertMenuItem) => {
-      const res = await fetch(api.menuItems.create.path, {
-        method: api.menuItems.create.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to create menu item");
-      return api.menuItems.create.responses[201].parse(await res.json());
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.menuItems.list.path] });
-      toast({ title: "Menu item created successfully" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Failed to create menu item", description: error.message, variant: "destructive" });
-    }
+    mutationFn: (data: Omit<MenuItem, "id">) => apiFetch("POST", "/api/menu-items", data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/menu-items"] }); toast({ title: "Item created" }); },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 }
 
 export function useUpdateMenuItem() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   const { toast } = useToast();
-
   return useMutation({
-    mutationFn: async ({ id, ...data }: Partial<InsertMenuItem> & { id: number }) => {
-      const url = buildUrl(api.menuItems.update.path, { id });
-      const res = await fetch(url, {
-        method: api.menuItems.update.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to update menu item");
-      return api.menuItems.update.responses[200].parse(await res.json());
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.menuItems.list.path] });
-      toast({ title: "Menu item updated successfully" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Failed to update menu item", description: error.message, variant: "destructive" });
-    }
+    mutationFn: ({ id, ...data }: Partial<MenuItem> & { id: string }) => apiFetch("PUT", `/api/menu-items/${id}`, data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/menu-items"] }); toast({ title: "Item updated" }); },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 }
 
 export function useDeleteMenuItem() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   const { toast } = useToast();
-
   return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.menuItems.delete.path, { id });
-      const res = await fetch(url, {
-        method: api.menuItems.delete.method,
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to delete menu item");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.menuItems.list.path] });
-      toast({ title: "Menu item deleted" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Failed to delete", description: error.message, variant: "destructive" });
+    mutationFn: (id: string) => apiFetch("DELETE", `/api/menu-items/${id}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/menu-items"] }); toast({ title: "Item deleted" }); },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+// ─── Daily menu ───────────────────────────────────────────────────────────────
+export function useDailyMenu(date?: string) {
+  const params = date ? `?date=${date}` : "";
+  return useQuery<DailyMenuItem[]>({ queryKey: ["/api/daily-menu", date] ,
+    queryFn: async () => {
+      const res = await fetch(`/api/daily-menu${params}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch daily menu");
+      return res.json();
     }
+  });
+}
+
+export function useAllDailyMenuEntries() {
+  return useQuery<DailyMenuItem[]>({
+    queryKey: ["/api/daily-menu/all"],
+    queryFn: async () => {
+      const res = await fetch("/api/daily-menu/all", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch all daily menu entries");
+      return res.json();
+    }
+  });
+}
+
+export function useCreateDailyMenuItem() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (data: { menuDate: string; menuItemId: string; priceToday: number; available?: boolean; orderingEnabled?: boolean; maxQty?: number | null }) =>
+      apiFetch("POST", "/api/daily-menu", data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu"] });
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu/all"] });
+      toast({ title: "Daily menu item added" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useUpdateDailyMenuItem() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: string; priceToday?: number; available?: boolean; orderingEnabled?: boolean; maxQty?: number | null }) =>
+      apiFetch("PUT", `/api/daily-menu/${id}`, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu"] });
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu/all"] });
+      toast({ title: "Updated" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useDeleteDailyMenuItem() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch("DELETE", `/api/daily-menu/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu"] });
+      qc.invalidateQueries({ queryKey: ["/api/daily-menu/all"] });
+      toast({ title: "Removed from daily menu" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 }

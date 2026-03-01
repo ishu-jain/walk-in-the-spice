@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Clock, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,243 +17,251 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email").optional().or(z.literal("")),
-  phone: z.string().min(10, "Valid phone number is required"),
+  phone: z.string().min(7, "Valid phone number is required"),
   address: z.string().optional(),
   postcode: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { items, orderType, setOrderType, getSubtotal, getTotal, clearCart } = useCart();
+  const { items, orderType, setOrderType, deliveryFee, setDeliveryFee, getSubtotal, getTotal, clearCart } = useCart();
   const createOrder = useCreateOrder();
+
+  const [postcodeStatus, setPostcodeStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
+  const [postcodeChecked, setPostcodeChecked] = useState("");
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-      postcode: "",
-    },
+    defaultValues: { name: "", email: "", phone: "", address: "", postcode: "", notes: "" },
   });
+
+  const watchedPostcode = form.watch("postcode");
+  const watchedOrderType = orderType;
+
+  // Check postcode against Airtable delivery zones
+  useEffect(() => {
+    if (orderType !== "Delivery" || !watchedPostcode || watchedPostcode.length < 3) {
+      setPostcodeStatus("idle");
+      return;
+    }
+    if (watchedPostcode === postcodeChecked) return;
+    const timer = setTimeout(async () => {
+      setPostcodeStatus("checking");
+      try {
+        const res = await fetch(`/api/delivery-zones/check/${encodeURIComponent(watchedPostcode)}`);
+        const data = await res.json();
+        if (data.available) {
+          setDeliveryFee(data.fee);
+          setPostcodeStatus("valid");
+        } else {
+          setDeliveryFee(0);
+          setPostcodeStatus("invalid");
+        }
+        setPostcodeChecked(watchedPostcode);
+      } catch {
+        setPostcodeStatus("idle");
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [watchedPostcode, orderType]);
+
+  // Reset postcode check when switching order type
+  useEffect(() => {
+    setPostcodeStatus("idle");
+    setPostcodeChecked("");
+    if (orderType === "Pickup") setDeliveryFee(0);
+  }, [orderType]);
 
   if (items.length === 0) {
     setLocation("/");
     return null;
   }
 
+  const today = new Date().toISOString().split("T")[0];
+
   const onSubmit = (data: CheckoutFormValues) => {
-    if (orderType === 'delivery' && (!data.address || !data.postcode)) {
+    if (orderType === "Delivery" && postcodeStatus !== "valid") {
+      form.setError("postcode", { type: "manual", message: "Please enter a valid postcode in our delivery area" });
+      return;
+    }
+    if (orderType === "Delivery" && !data.address) {
       form.setError("address", { type: "manual", message: "Address is required for delivery" });
-      form.setError("postcode", { type: "manual", message: "Postcode is required" });
       return;
     }
 
     createOrder.mutate({
-      customer: {
-        name: data.name,
-        phone: data.phone,
-        email: data.email || null,
-        address: data.address || null,
-        postcode: data.postcode || null,
-      },
-      orderType: orderType,
+      customer: { name: data.name, mobileRaw: data.phone, email: data.email || undefined },
+      orderForDate: today,
+      orderType,
+      deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
+      deliveryAddress: orderType === "Delivery" ? data.address : undefined,
+      deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
+      notes: data.notes || undefined,
       items: items.map(item => ({
-        menuItemId: item.menuItem.id,
+        menuItemName: item.menuItem.menuItemName,
         quantity: item.quantity,
-        priceAtTime: item.menuItem.price,
-      }))
+        priceEach: item.menuItem.priceToday,
+      })),
     }, {
       onSuccess: (order) => {
         clearCart();
         setLocation(`/order/${order.id}`);
-      }
+      },
     });
   };
 
   return (
     <StoreLayout>
       <div className="container mx-auto px-4 py-8 md:py-12 max-w-6xl">
-        <Button 
-          variant="ghost" 
-          className="mb-8 pl-0 hover:bg-transparent hover:text-primary transition-colors"
-          onClick={() => window.history.back()}
-        >
+        <Button variant="ghost" className="mb-8 pl-0 hover:bg-transparent hover:text-primary" onClick={() => window.history.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Menu
         </Button>
-
         <h1 className="text-3xl md:text-4xl font-display font-bold mb-8">Checkout</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          {/* Form Section */}
           <div className="lg:col-span-7 space-y-10">
+            {/* Order type */}
             <section>
-              <h2 className="text-xl font-display font-bold mb-6">Delivery Method</h2>
-              <RadioGroup 
-                defaultValue={orderType} 
-                onValueChange={(val) => setOrderType(val as 'pickup' | 'delivery')}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+              <h2 className="text-xl font-display font-bold mb-6">How would you like your order?</h2>
+              <RadioGroup
+                value={orderType}
+                onValueChange={(v) => setOrderType(v as "Pickup" | "Delivery")}
+                className="grid grid-cols-2 gap-4"
               >
-                <div>
-                  <RadioGroupItem value="pickup" id="pickup" className="peer sr-only" />
-                  <Label 
-                    htmlFor="pickup" 
-                    className="flex flex-col items-center justify-between rounded-xl border-2 border-border bg-card p-4 hover:bg-secondary/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer transition-all"
-                  >
-                    <Clock className="mb-3 h-6 w-6 text-primary" />
-                    <span className="font-semibold text-lg">Pick Up</span>
-                    <span className="text-sm text-muted-foreground mt-1">Free</span>
-                  </Label>
-                </div>
-                <div>
-                  <RadioGroupItem value="delivery" id="delivery" className="peer sr-only" />
-                  <Label 
-                    htmlFor="delivery" 
-                    className="flex flex-col items-center justify-between rounded-xl border-2 border-border bg-card p-4 hover:bg-secondary/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer transition-all"
-                  >
-                    <Truck className="mb-3 h-6 w-6 text-primary" />
-                    <span className="font-semibold text-lg">Delivery</span>
-                    <span className="text-sm text-muted-foreground mt-1">$5.00 Flat Rate</span>
-                  </Label>
-                </div>
+                {(["Pickup", "Delivery"] as const).map((type) => (
+                  <div key={type}>
+                    <RadioGroupItem value={type} id={type} className="peer sr-only" />
+                    <Label
+                      htmlFor={type}
+                      className="flex flex-col items-center justify-center rounded-xl border-2 border-border bg-card p-5 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer transition-all"
+                    >
+                      {type === "Pickup" ? <Clock className="mb-2 h-6 w-6 text-primary" /> : <Truck className="mb-2 h-6 w-6 text-primary" />}
+                      <span className="font-semibold text-lg">{type}</span>
+                      <span className="text-sm text-muted-foreground mt-1">{type === "Pickup" ? "Free" : "Fee based on postcode"}</span>
+                    </Label>
+                  </div>
+                ))}
               </RadioGroup>
             </section>
 
             <Separator />
 
+            {/* Details */}
             <section>
               <h2 className="text-xl font-display font-bold mb-6">Your Details</h2>
               <Form {...form}>
                 <form id="checkout-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name *</FormLabel>
-                          <FormControl>
-                            <Input className="rounded-xl h-12 bg-background border-border/60 focus:border-primary/50 focus:ring-primary/20" placeholder="John Doe" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone Number *</FormLabel>
-                          <FormControl>
-                            <Input className="rounded-xl h-12 bg-background border-border/60 focus:border-primary/50 focus:ring-primary/20" placeholder="(555) 123-4567" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
+                    <FormField control={form.control} name="name" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email Address (Optional)</FormLabel>
-                        <FormControl>
-                          <Input className="rounded-xl h-12 bg-background border-border/60 focus:border-primary/50 focus:ring-primary/20" type="email" placeholder="john@example.com" {...field} />
-                        </FormControl>
+                        <FormLabel>Full Name *</FormLabel>
+                        <FormControl><Input data-testid="input-name" placeholder="Jane Doe" className="rounded-xl h-12" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
-                    )}
-                  />
+                    )} />
+                    <FormField control={form.control} name="phone" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Phone Number *</FormLabel>
+                        <FormControl><Input data-testid="input-phone" placeholder="07700 900000" className="rounded-xl h-12" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                  <FormField control={form.control} name="email" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email (Optional)</FormLabel>
+                      <FormControl><Input data-testid="input-email" type="email" placeholder="jane@example.com" className="rounded-xl h-12" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
 
-                  {orderType === 'delivery' && (
-                    <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-300">
-                      <FormField
-                        control={form.control}
-                        name="address"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Street Address *</FormLabel>
-                            <FormControl>
-                              <div className="relative">
-                                <MapPin className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
-                                <Input className="rounded-xl h-12 pl-10 bg-background border-border/60 focus:border-primary/50 focus:ring-primary/20" placeholder="123 Main St, Apt 4B" {...field} />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="postcode"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Postcode *</FormLabel>
-                            <FormControl>
-                              <Input className="rounded-xl h-12 bg-background border-border/60 focus:border-primary/50 focus:ring-primary/20" placeholder="90210" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                  {orderType === "Delivery" && (
+                    <div className="space-y-4 p-4 bg-secondary/30 rounded-2xl border border-border/50">
+                      <FormField control={form.control} name="postcode" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Postcode *</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input data-testid="input-postcode" placeholder="e.g. SW1A 1AA" className="rounded-xl h-12 pr-10" {...field} />
+                              {postcodeStatus === "valid" && <CheckCircle2 className="absolute right-3 top-3.5 h-5 w-5 text-green-500" />}
+                              {postcodeStatus === "invalid" && <AlertCircle className="absolute right-3 top-3.5 h-5 w-5 text-destructive" />}
+                            </div>
+                          </FormControl>
+                          {postcodeStatus === "checking" && <p className="text-xs text-muted-foreground">Checking postcode…</p>}
+                          {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — £{deliveryFee.toFixed(2)} fee</p>}
+                          {postcodeStatus === "invalid" && <p className="text-xs text-destructive">Sorry, we don't deliver to this postcode yet.</p>}
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="address" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Street Address *</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <MapPin className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
+                              <Input data-testid="input-address" placeholder="123 High Street, Flat 2" className="rounded-xl h-12 pl-10" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
                     </div>
                   )}
+
+                  <FormField control={form.control} name="notes" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Order Notes (Optional)</FormLabel>
+                      <FormControl><Input data-testid="input-notes" placeholder="Allergies, special requests…" className="rounded-xl h-12" {...field} /></FormControl>
+                    </FormItem>
+                  )} />
                 </form>
               </Form>
             </section>
           </div>
 
-          {/* Order Summary Section */}
+          {/* Summary */}
           <div className="lg:col-span-5">
-            <div className="bg-card border border-border/50 rounded-3xl p-6 md:p-8 shadow-xl shadow-black/5 sticky top-24">
+            <div className="bg-card border border-border/50 rounded-3xl p-6 md:p-8 shadow-xl sticky top-24">
               <h2 className="text-xl font-display font-bold mb-6">Order Summary</h2>
-              
-              <div className="space-y-4 mb-6">
+              <div className="space-y-3 mb-6">
                 {items.map(item => (
                   <div key={item.menuItem.id} className="flex justify-between">
                     <div className="flex gap-2">
-                      <span className="text-muted-foreground font-medium">{item.quantity}x</span>
-                      <span className="font-medium">{item.menuItem.name}</span>
+                      <span className="text-muted-foreground">{item.quantity}×</span>
+                      <span className="font-medium">{item.menuItem.menuItemName}</span>
                     </div>
-                    <span className="font-medium">${(Number(item.menuItem.price) * item.quantity).toFixed(2)}</span>
+                    <span className="font-medium">£{(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
-
-              <Separator className="my-6" />
-
-              <div className="space-y-3">
+              <Separator className="my-4" />
+              <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span>
-                  <span>${getSubtotal().toFixed(2)}</span>
+                  <span>Subtotal</span><span>£{getSubtotal().toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Delivery Charge</span>
-                  <span>{orderType === 'delivery' ? '$5.00' : 'Free'}</span>
+                  <span>Delivery</span>
+                  <span>{orderType === "Delivery" ? (postcodeStatus === "valid" ? `£${deliveryFee.toFixed(2)}` : "TBD") : "Free (Pickup)"}</span>
                 </div>
-                <div className="flex justify-between text-xl font-bold pt-4 border-t border-border mt-4">
+                <div className="flex justify-between text-xl font-bold pt-3 border-t border-border">
                   <span>Total</span>
-                  <span className="text-primary">${getTotal().toFixed(2)}</span>
+                  <span className="text-primary">£{getTotal().toFixed(2)}</span>
                 </div>
               </div>
-
-              <div className="mt-8 bg-secondary/50 rounded-xl p-4 text-sm text-muted-foreground text-center">
-                Payment will be collected upon {orderType === 'delivery' ? 'delivery' : 'pickup'}.
+              <div className="mt-6 bg-secondary/50 rounded-xl p-3 text-sm text-muted-foreground text-center">
+                Payment on {orderType === "Delivery" ? "delivery" : "pickup"}.
               </div>
-
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 form="checkout-form"
-                disabled={createOrder.isPending}
-                className="w-full h-14 mt-6 rounded-xl text-lg font-bold shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition-all"
+                data-testid="button-place-order"
+                disabled={createOrder.isPending || (orderType === "Delivery" && postcodeStatus !== "valid")}
+                className="w-full h-14 mt-4 rounded-xl text-lg font-bold shadow-lg shadow-primary/20"
               >
-                {createOrder.isPending ? "Placing Order..." : `Place Order • $${getTotal().toFixed(2)}`}
+                {createOrder.isPending ? "Placing Order…" : `Place Order · £${getTotal().toFixed(2)}`}
               </Button>
             </div>
           </div>

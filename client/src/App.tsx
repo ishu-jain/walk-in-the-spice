@@ -1,19 +1,39 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEffect, useState } from "react";
 import NotFound from "@/pages/not-found";
 
-// Store Pages
+// Store pages
 import Home from "./pages/store/Home";
 import Checkout from "./pages/store/Checkout";
 import OrderConfirmation from "./pages/store/OrderConfirmation";
 
-// Admin Pages
+// Admin pages
+import AdminLogin from "./pages/admin/Login";
 import AdminOrders from "./pages/admin/Orders";
 import AdminMenu from "./pages/admin/Menu";
 import AdminCustomers from "./pages/admin/Customers";
+
+function useAdminAuth() {
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/admin/me", { credentials: "include" })
+      .then(r => r.json())
+      .then(data => setAuthenticated(data.authenticated))
+      .catch(() => setAuthenticated(false));
+  }, []);
+  return authenticated;
+}
+
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const auth = useAdminAuth();
+  if (auth === null) return null; // still loading
+  if (!auth) return <Redirect to="/admin/login" />;
+  return <Component />;
+}
 
 function Router() {
   return (
@@ -22,18 +42,26 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/order/:id" component={OrderConfirmation} />
-      
-      {/* Admin Redirect */}
+
+      {/* Admin auth */}
+      <Route path="/admin/login" component={AdminLogin} />
+
+      {/* Admin redirect */}
       <Route path="/admin">
         {() => <Redirect to="/admin/orders" />}
       </Route>
-      
-      {/* Admin Dashboard */}
-      <Route path="/admin/orders" component={AdminOrders} />
-      <Route path="/admin/menu" component={AdminMenu} />
-      <Route path="/admin/customers" component={AdminCustomers} />
-      
-      {/* Fallback */}
+
+      {/* Protected admin routes */}
+      <Route path="/admin/orders">
+        {() => <ProtectedRoute component={AdminOrders} />}
+      </Route>
+      <Route path="/admin/menu">
+        {() => <ProtectedRoute component={AdminMenu} />}
+      </Route>
+      <Route path="/admin/customers">
+        {() => <ProtectedRoute component={AdminCustomers} />}
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );
