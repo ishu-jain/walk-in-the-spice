@@ -61,7 +61,7 @@ export default function Home() {
   return (
     <StoreLayout>
       {/* Hero */}
-      <section className="relative pt-6 pb-16 md:pt-10 md:pb-24 overflow-hidden bg-background">
+      <section className="relative pt-2 pb-16 md:pt-4 md:pb-24 overflow-hidden bg-background">
         <div className="absolute inset-0 z-0">
           <img
             src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=1920&h=900&fit=crop&q=80"
