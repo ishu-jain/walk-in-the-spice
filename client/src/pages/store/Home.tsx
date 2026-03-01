@@ -61,31 +61,38 @@ export default function Home() {
   return (
     <StoreLayout>
       {/* Hero */}
-      <section className="relative pt-12 pb-16 md:pt-20 md:pb-24 overflow-hidden">
+      <section className="relative pt-14 pb-20 md:pt-20 md:pb-28 overflow-hidden bg-background">
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=1920&h=800&fit=crop"
-            alt="Indian food"
-            className="w-full h-full object-cover object-center opacity-10"
+            src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=1920&h=900&fit=crop&q=80"
+            alt="Homemade Indian food"
+            className="w-full h-full object-cover object-center opacity-[0.13]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,transparent_30%,hsl(var(--background))_85%)]" />
+          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
         </div>
-        <div className="container relative z-10 mx-auto px-4 max-w-7xl text-center">
+
+        <div className="container relative z-10 mx-auto px-4 max-w-3xl text-center">
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-32 md:h-44 w-auto mx-auto mb-6 mix-blend-multiply dark:mix-blend-screen"
+            className="h-40 md:h-56 w-auto mx-auto mb-5 mix-blend-multiply dark:mix-blend-screen"
           />
-          <p className="text-xl text-muted-foreground max-w-xl mx-auto mb-8">
-            Fresh homemade food, made daily.
-          </p>
-          <Button
-            size="lg"
-            className="rounded-full h-12 px-8 text-base shadow-xl shadow-primary/20 hover:-translate-y-1 transition-all"
+
+          <div className="flex items-center justify-center gap-3 mb-7">
+            <div className="h-px w-10 bg-primary/50" />
+            <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.22em]">
+              Homemade &middot; Fresh Daily
+            </span>
+            <div className="h-px w-10 bg-primary/50" />
+          </div>
+
+          <button
             onClick={() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" })}
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-8 h-12 text-sm font-semibold tracking-wide shadow-lg shadow-primary/30 hover:bg-primary/90 hover:-translate-y-0.5 transition-all"
           >
             See the Menu
-          </Button>
+          </button>
         </div>
       </section>
 
@@ -106,7 +113,7 @@ export default function Home() {
           {/* Date selector */}
           {!isLoading && orderableDates.length > 0 && (
             <div className="mb-10">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
                 Choose your order date
               </h2>
               <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
@@ -137,12 +144,12 @@ export default function Home() {
           {/* Selected date heading */}
           {selectedDate && (
             <div className="mb-8">
-              <h2 className="text-2xl md:text-3xl font-display font-bold">
+              <h2 className="text-3xl md:text-4xl font-display font-semibold">
                 {selectedDate === today ? "Today's Menu" : `Menu for ${formatDateLong(selectedDate)}`}
               </h2>
               {settings?.pickupWindowText && (
-                <div className="flex items-center gap-1.5 text-muted-foreground text-sm mt-1">
-                  <Clock className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-1.5 text-muted-foreground text-sm mt-2">
+                  <Clock className="h-3.5 w-3.5 text-primary" />
                   {settings.pickupWindowText}
                 </div>
               )}
@@ -199,11 +206,14 @@ export default function Home() {
             categories.map((category) => {
               const items = menuForDate.filter((i) => (i.category || "Other") === category);
               return (
-                <div key={category} className="mb-12">
-                  <h3 className="text-lg font-display font-bold text-primary mb-4 border-b border-border pb-2">
-                    {category}
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div key={category} className="mb-14">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="h-5 w-0.5 rounded-full bg-primary" />
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+                      {category}
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {items.map((item: DailyMenuItem) => {
                       const soldOut = item.maxQty === 0;
                       const blocked = cutoffPassedToday || soldOut;
@@ -211,29 +221,29 @@ export default function Home() {
                         <div
                           key={item.id}
                           data-testid={`card-menu-item-${item.id}`}
-                          className="bg-card rounded-3xl p-6 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/20 transition-all duration-300 flex flex-col group"
+                          className="bg-card rounded-2xl p-6 border border-border/60 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 flex flex-col group"
                         >
                           <div className="flex-1">
-                            <div className="flex justify-between items-start gap-3 mb-2">
-                              <h4 className="text-lg font-display font-bold leading-tight group-hover:text-primary transition-colors">
+                            <div className="flex justify-between items-start gap-3 mb-3">
+                              <h4 className="text-xl font-display font-semibold leading-tight group-hover:text-primary transition-colors">
                                 {item.menuItemName}
                               </h4>
-                              <span className="text-base font-bold bg-secondary px-3 py-1 rounded-full shrink-0">
+                              <span className="text-sm font-bold text-primary bg-primary/8 border border-primary/20 px-3 py-1 rounded-full shrink-0">
                                 ${Number(item.priceToday).toFixed(2)}
                               </span>
                             </div>
                             {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
-                              <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left!</p>
+                              <p className="text-xs text-amber-600 font-medium mt-1">Only {item.maxQty} left</p>
                             )}
                           </div>
-                          <Button
+                          <button
                             data-testid={`button-add-${item.id}`}
-                            className="w-full rounded-xl h-11 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-semibold shadow-none mt-5 transition-colors"
+                            className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
                             onClick={() => addItem(item)}
                             disabled={blocked}
                           >
-                            {soldOut ? "Sold Out" : cutoffPassedToday ? "Orders Closed" : <><Plus className="mr-1.5 h-4 w-4" /> Add to Order</>}
-                          </Button>
+                            {soldOut ? "Sold Out" : cutoffPassedToday ? "Orders Closed" : <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>}
+                          </button>
                         </div>
                       );
                     })}

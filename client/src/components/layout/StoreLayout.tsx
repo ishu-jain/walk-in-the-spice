@@ -14,17 +14,17 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
-      <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-xl border-b border-border/40">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-7xl">
-          <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-12 w-auto mix-blend-multiply dark:mix-blend-screen" />
+      <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-xl border-b border-border/50">
+        <div className="container mx-auto px-4 h-[68px] flex items-center justify-between max-w-7xl">
+          <Link href="/" className="flex items-center hover:opacity-75 transition-opacity">
+            <img src={logoSrc} alt="Walk In The Spice" className="h-11 w-auto mix-blend-multiply dark:mix-blend-screen" />
           </Link>
 
           <div className="flex items-center gap-4">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="relative rounded-full h-10 w-10 border-border/50 hover:bg-primary/5 hover:text-primary hover:border-primary/20 transition-all">
-                  <ShoppingBag className="h-5 w-5" />
+                <Button variant="outline" size="icon" className="relative rounded-full h-10 w-10 border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm">
+                  <ShoppingBag className="h-4.5 w-4.5" />
                   {totalItems > 0 && (
                     <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
                       {totalItems}
@@ -110,10 +110,15 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-border/40 bg-card py-12 mt-12">
-        <div className="container mx-auto px-4 max-w-7xl text-center text-muted-foreground">
-          <img src={logoSrc} alt="Walk In The Spice" className="h-16 w-auto mx-auto mb-4 mix-blend-multiply dark:mix-blend-screen opacity-80" />
-          <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
+      <footer className="border-t border-border/50 bg-card py-14 mt-16">
+        <div className="container mx-auto px-4 max-w-7xl text-center">
+          <img src={logoSrc} alt="Walk In The Spice" className="h-14 w-auto mx-auto mb-5 mix-blend-multiply dark:mix-blend-screen opacity-75" />
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-8 bg-border" />
+            <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-medium">Homemade · Fresh Daily</span>
+            <div className="h-px w-8 bg-border" />
+          </div>
+          <p className="text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
         </div>
       </footer>
     </div>

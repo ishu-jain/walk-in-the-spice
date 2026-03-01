@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,69 +6,69 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', sans-serif;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', sans-serif;
 
-    /* Appetizing warm color palette (Amber/Orange) */
-    --background: 40 33% 98%;
-    --foreground: 20 14% 10%;
-    
+    /* Premium spice palette — drawn from the WITS logo crimson & green */
+    --background: 36 40% 97%;        /* Warm ivory cream */
+    --foreground: 10 25% 11%;        /* Deep warm near-black */
+
     --card: 0 0% 100%;
-    --card-foreground: 20 14% 10%;
-    
+    --card-foreground: 10 25% 11%;
+
     --popover: 0 0% 100%;
-    --popover-foreground: 20 14% 10%;
-    
-    --primary: 25 95% 53%; /* vibrant appetizing orange */
+    --popover-foreground: 10 25% 11%;
+
+    --primary: 4 68% 43%;            /* Logo crimson red */
     --primary-foreground: 0 0% 100%;
-    
-    --secondary: 35 20% 92%;
-    --secondary-foreground: 25 95% 40%;
-    
-    --muted: 35 20% 92%;
-    --muted-foreground: 25 10% 40%;
-    
-    --accent: 35 20% 92%;
-    --accent-foreground: 25 95% 40%;
-    
-    --destructive: 0 84% 60%;
+
+    --secondary: 35 30% 92%;         /* Warm cream secondary */
+    --secondary-foreground: 4 68% 35%;
+
+    --muted: 35 25% 93%;
+    --muted-foreground: 15 12% 46%;
+
+    --accent: 38 88% 52%;            /* Saffron / turmeric gold */
+    --accent-foreground: 10 25% 11%;
+
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 15% 85%;
-    --input: 30 15% 85%;
-    --ring: 25 95% 53%;
+    --border: 25 20% 87%;
+    --input: 25 20% 87%;
+    --ring: 4 68% 43%;
 
     --radius: 1rem;
   }
 
   .dark {
-    --background: 20 14% 10%;
-    --foreground: 40 33% 98%;
-    
-    --card: 20 10% 15%;
-    --card-foreground: 40 33% 98%;
-    
-    --popover: 20 10% 15%;
-    --popover-foreground: 40 33% 98%;
-    
-    --primary: 25 95% 53%;
+    --background: 8 28% 7%;          /* Deep warm charcoal */
+    --foreground: 36 30% 94%;        /* Warm cream */
+
+    --card: 8 22% 11%;
+    --card-foreground: 36 30% 94%;
+
+    --popover: 8 22% 11%;
+    --popover-foreground: 36 30% 94%;
+
+    --primary: 4 72% 50%;            /* Brighter crimson for dark mode */
     --primary-foreground: 0 0% 100%;
-    
-    --secondary: 20 10% 20%;
-    --secondary-foreground: 40 33% 98%;
-    
-    --muted: 20 10% 20%;
-    --muted-foreground: 30 10% 65%;
-    
-    --accent: 20 10% 20%;
-    --accent-foreground: 40 33% 98%;
-    
+
+    --secondary: 8 20% 17%;
+    --secondary-foreground: 36 30% 94%;
+
+    --muted: 8 20% 17%;
+    --muted-foreground: 25 12% 58%;
+
+    --accent: 38 88% 52%;
+    --accent-foreground: 10 25% 11%;
+
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 100%;
-    
-    --border: 20 10% 25%;
-    --input: 20 10% 25%;
-    --ring: 25 95% 53%;
+
+    --border: 8 20% 21%;
+    --input: 8 20% 21%;
+    --ring: 4 72% 50%;
   }
 
   * {
