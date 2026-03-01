@@ -5,9 +5,9 @@ import { useCart } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Plus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
 import type { DailyMenuItem } from "@shared/schema";
+import logoSrc from "@assets/WITS_Logo_Canva_1772373032615.png";
 
 export default function Home() {
   const { data: settings } = useSettings();
@@ -71,9 +71,11 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
         </div>
         <div className="container relative z-10 mx-auto px-4 max-w-7xl text-center">
-          <h1 className="text-5xl md:text-6xl font-display font-extrabold text-foreground mb-4 leading-tight">
-            Walk In The Spice
-          </h1>
+          <img
+            src={logoSrc}
+            alt="Walk In The Spice"
+            className="h-32 md:h-44 w-auto mx-auto mb-6 drop-shadow-2xl"
+          />
           <p className="text-xl text-muted-foreground max-w-xl mx-auto mb-8">
             Fresh homemade food, made daily.
           </p>

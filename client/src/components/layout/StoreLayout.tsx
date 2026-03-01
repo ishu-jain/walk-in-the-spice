@@ -1,11 +1,12 @@
 import { ReactNode } from "react";
 import { Link } from "wouter";
-import { ShoppingBag, UtensilsCrossed, Minus, Plus, Trash2, ArrowRight } from "lucide-react";
+import { ShoppingBag, Minus, Plus, Trash2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/store/use-cart";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import logoSrc from "@assets/WITS_Logo_Canva_1772373032615.png";
 
 export function StoreLayout({ children }: { children: ReactNode }) {
   const { items, isOpen, setIsOpen, updateQuantity, removeItem, getSubtotal } = useCart();
@@ -15,9 +16,8 @@ export function StoreLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
       <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-xl border-b border-border/40">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-7xl">
-          <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity">
-            <UtensilsCrossed className="h-6 w-6" />
-            <span className="font-display font-bold text-xl tracking-tight">Walk In The Spice</span>
+          <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
+            <img src={logoSrc} alt="Walk In The Spice" className="h-12 w-auto" />
           </Link>
 
           <div className="flex items-center gap-4">
@@ -112,8 +112,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border/40 bg-card py-12 mt-12">
         <div className="container mx-auto px-4 max-w-7xl text-center text-muted-foreground">
-          <UtensilsCrossed className="h-8 w-8 mx-auto mb-4 text-primary/40" />
-          <p className="font-display font-medium text-lg text-foreground mb-2">Walk In The Spice</p>
+          <img src={logoSrc} alt="Walk In The Spice" className="h-16 w-auto mx-auto mb-4 opacity-80" />
           <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
         </div>
       </footer>
