@@ -115,9 +115,6 @@ export function StoreLayout({ children }: { children: ReactNode }) {
           <UtensilsCrossed className="h-8 w-8 mx-auto mb-4 text-primary/40" />
           <p className="font-display font-medium text-lg text-foreground mb-2">Walk In The Spice</p>
           <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
-          <div className="mt-6">
-            <Link href="/admin/login" className="text-sm text-primary hover:underline">Admin</Link>
-          </div>
         </div>
       </footer>
     </div>
