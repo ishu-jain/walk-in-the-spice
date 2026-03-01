@@ -48,7 +48,7 @@ export default function AdminOrders() {
         {[
           { label: "Orders", value: todayCount, icon: Package },
           { label: "Pending", value: pendingCount, icon: Calendar },
-          { label: "Revenue", value: `£${totalRevenue.toFixed(2)}`, icon: Package },
+          { label: "Revenue", value: `$${totalRevenue.toFixed(2)}`, icon: Package },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="bg-card border border-border/50 rounded-2xl p-5">
             <p className="text-sm text-muted-foreground mb-1">{label}</p>
@@ -118,7 +118,7 @@ export default function AdminOrders() {
                   )}
                 </TableCell>
                 <TableCell className="text-sm">{order.items.length} item{order.items.length !== 1 ? "s" : ""}</TableCell>
-                <TableCell className="font-semibold">£{Number(order.total).toFixed(2)}</TableCell>
+                <TableCell className="font-semibold">${Number(order.total).toFixed(2)}</TableCell>
                 <TableCell>
                   <Select
                     value={order.status}
@@ -170,7 +170,7 @@ export default function AdminOrders() {
                 {selectedOrder.items.map((item) => (
                   <div key={item.id} className="flex justify-between text-sm">
                     <span>{item.quantity}× {item.menuItemName}</span>
-                    <span className="font-medium">£{Number(item.lineItemTotal).toFixed(2)}</span>
+                    <span className="font-medium">${Number(item.lineItemTotal).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
@@ -178,11 +178,11 @@ export default function AdminOrders() {
               <div className="space-y-1 text-sm">
                 {Number(selectedOrder.deliveryFee) > 0 && (
                   <div className="flex justify-between text-muted-foreground">
-                    <span>Delivery fee</span><span>£{Number(selectedOrder.deliveryFee).toFixed(2)}</span>
+                    <span>Delivery fee</span><span>${Number(selectedOrder.deliveryFee).toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold text-base">
-                  <span>Total</span><span className="text-primary">£{Number(selectedOrder.total).toFixed(2)}</span>
+                  <span>Total</span><span className="text-primary">${Number(selectedOrder.total).toFixed(2)}</span>
                 </div>
               </div>
               <div className="pt-2">

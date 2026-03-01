@@ -191,7 +191,7 @@ export default function Checkout() {
                             </div>
                           </FormControl>
                           {postcodeStatus === "checking" && <p className="text-xs text-muted-foreground">Checking postcode…</p>}
-                          {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — £{deliveryFee.toFixed(2)} fee</p>}
+                          {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — ${deliveryFee.toFixed(2)} fee</p>}
                           {postcodeStatus === "invalid" && <p className="text-xs text-destructive">Sorry, we don't deliver to this postcode yet.</p>}
                           <FormMessage />
                         </FormItem>
@@ -233,22 +233,22 @@ export default function Checkout() {
                       <span className="text-muted-foreground">{item.quantity}×</span>
                       <span className="font-medium">{item.menuItem.menuItemName}</span>
                     </div>
-                    <span className="font-medium">£{(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
+                    <span className="font-medium">${(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
               <Separator className="my-4" />
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span><span>£{getSubtotal().toFixed(2)}</span>
+                  <span>Subtotal</span><span>${getSubtotal().toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>Delivery</span>
-                  <span>{orderType === "Delivery" ? (postcodeStatus === "valid" ? `£${deliveryFee.toFixed(2)}` : "TBD") : "Free (Pickup)"}</span>
+                  <span>{orderType === "Delivery" ? (postcodeStatus === "valid" ? `$${deliveryFee.toFixed(2)}` : "TBD") : "Free (Pickup)"}</span>
                 </div>
                 <div className="flex justify-between text-xl font-bold pt-3 border-t border-border">
                   <span>Total</span>
-                  <span className="text-primary">£{getTotal().toFixed(2)}</span>
+                  <span className="text-primary">${getTotal().toFixed(2)}</span>
                 </div>
               </div>
               <div className="mt-6 bg-secondary/50 rounded-xl p-3 text-sm text-muted-foreground text-center">
@@ -261,7 +261,7 @@ export default function Checkout() {
                 disabled={createOrder.isPending || (orderType === "Delivery" && postcodeStatus !== "valid")}
                 className="w-full h-14 mt-4 rounded-xl text-lg font-bold shadow-lg shadow-primary/20"
               >
-                {createOrder.isPending ? "Placing Order…" : `Place Order · £${getTotal().toFixed(2)}`}
+                {createOrder.isPending ? "Placing Order…" : `Place Order · $${getTotal().toFixed(2)}`}
               </Button>
             </div>
           </div>

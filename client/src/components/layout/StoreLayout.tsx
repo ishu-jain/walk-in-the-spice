@@ -53,7 +53,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                           <div key={item.menuItem.id} className="flex gap-4 group">
                             <div className="flex-1 space-y-1">
                               <h4 className="font-semibold text-foreground">{item.menuItem.menuItemName}</h4>
-                              <p className="text-primary font-medium">£{Number(item.menuItem.priceToday).toFixed(2)}</p>
+                              <p className="text-primary font-medium">${Number(item.menuItem.priceToday).toFixed(2)}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
                               <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">
@@ -90,7 +90,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                       <Separator />
                       <div className="flex justify-between font-medium text-lg">
                         <span>Subtotal</span>
-                        <span>£{getSubtotal().toFixed(2)}</span>
+                        <span>${getSubtotal().toFixed(2)}</span>
                       </div>
                       <Link href="/checkout" onClick={() => setIsOpen(false)}>
                         <Button className="w-full rounded-xl h-14 text-lg font-semibold shadow-lg shadow-primary/25 hover:-translate-y-0.5 transition-all">

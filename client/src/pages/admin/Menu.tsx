@@ -63,7 +63,7 @@ function MenuItemsTab() {
                   <FormItem><FormLabel>Category (Optional)</FormLabel><FormControl><Input placeholder="e.g. Curries, Rice, Sides" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="defaultPrice" render={({ field }) => (
-                  <FormItem><FormLabel>Default Price (£)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Default Price ($)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="active" render={({ field }) => (
                   <FormItem className="flex items-center justify-between border rounded-lg p-3">
@@ -95,7 +95,7 @@ function MenuItemsTab() {
               <TableRow key={item.id}>
                 <TableCell className="font-semibold">{item.name}</TableCell>
                 <TableCell>{item.category ? <Badge variant="secondary">{item.category}</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
-                <TableCell className="font-medium text-primary">£{Number(item.defaultPrice).toFixed(2)}</TableCell>
+                <TableCell className="font-medium text-primary">${Number(item.defaultPrice).toFixed(2)}</TableCell>
                 <TableCell><Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge></TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="icon" onClick={() => { form.reset({ name: item.name, category: item.category || "", defaultPrice: item.defaultPrice, active: item.active }); setEditing(item); setOpen(true); }}>
@@ -195,7 +195,7 @@ function DailyMenuTab() {
                   )} />
                 )}
                 <FormField control={form.control} name="priceToday" render={({ field }) => (
-                  <FormItem><FormLabel>Price Today (£)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Price Today ($)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="maxQty" render={({ field }) => (
                   <FormItem><FormLabel>Max Quantity (leave blank for unlimited)</FormLabel><FormControl><Input type="number" placeholder="Unlimited" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === "" ? null : Number(e.target.value))} /></FormControl></FormItem>
@@ -244,7 +244,7 @@ function DailyMenuTab() {
                 {grouped[date].map((entry) => (
                   <TableRow key={entry.id}>
                     <TableCell className="font-semibold">{entry.menuItemName}</TableCell>
-                    <TableCell className="text-primary font-medium">£{Number(entry.priceToday).toFixed(2)}</TableCell>
+                    <TableCell className="text-primary font-medium">${Number(entry.priceToday).toFixed(2)}</TableCell>
                     <TableCell>{entry.maxQty ?? <span className="text-muted-foreground">∞</span>}</TableCell>
                     <TableCell>
                       <Switch checked={entry.available} onCheckedChange={(v) => update.mutate({ id: entry.id, available: v })} disabled={update.isPending} />

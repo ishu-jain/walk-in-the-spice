@@ -132,7 +132,7 @@ export default function Home() {
                                 {item.menuItemName}
                               </h4>
                               <span className="text-lg font-bold text-foreground bg-secondary px-3 py-1 rounded-full shrink-0">
-                                £{Number(item.priceToday).toFixed(2)}
+                                ${Number(item.priceToday).toFixed(2)}
                               </span>
                             </div>
                             {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
