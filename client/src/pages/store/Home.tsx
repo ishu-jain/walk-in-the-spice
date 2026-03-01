@@ -76,10 +76,10 @@ export default function Home() {
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-40 md:h-56 w-auto mx-auto mb-5"
+            className="h-40 md:h-56 w-auto mx-auto mb-3"
           />
 
-          <div className="flex items-center justify-center gap-3 mb-7">
+          <div className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-10 bg-primary/50" />
             <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.22em]">
               Homemade &middot; Fresh Daily
@@ -107,7 +107,7 @@ export default function Home() {
       )}
 
       {/* Menu section */}
-      <section id="menu" className="py-12 md:py-16 bg-background">
+      <section id="menu" className="pt-8 pb-10 md:pt-10 md:pb-12 bg-background">
         <div className="container mx-auto px-4 max-w-7xl">
 
           {/* Date selector */}
@@ -206,7 +206,7 @@ export default function Home() {
             categories.map((category) => {
               const items = menuForDate.filter((i) => (i.category || "Other") === category);
               return (
-                <div key={category} className="mb-14">
+                <div key={category} className="mb-8 last:mb-0">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="h-5 w-0.5 rounded-full bg-primary" />
                     <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">

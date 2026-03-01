@@ -110,7 +110,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-border/50 bg-card py-14 mt-16">
+      <footer className="border-t border-border/50 bg-card py-10 mt-8">
         <div className="container mx-auto px-4 max-w-7xl text-center">
           <img src={logoSrc} alt="Walk In The Spice" className="h-14 w-auto mx-auto mb-5 opacity-80" />
           <div className="flex items-center justify-center gap-3 mb-4">
