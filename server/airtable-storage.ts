@@ -110,7 +110,7 @@ export async function deleteMenuItem(id: string) {
 export async function getDailyMenu(date?: string) {
   const targetDate = date || new Date().toISOString().split("T")[0];
   const records = await base()(T.DAILY_MENU).select({
-    filterByFormula: `AND({Menu Date} = '${targetDate}', {Available} = 1, {Ordering Enabled} = 1)`,
+    filterByFormula: `AND(IS_SAME({Menu Date}, '${targetDate}', 'day'), {Available} = 1, {Ordering Enabled} = 1)`,
   }).all();
 
   // Fetch menu item details for each daily menu entry
