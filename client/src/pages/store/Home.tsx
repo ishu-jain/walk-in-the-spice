@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
 import type { DailyMenuItem } from "@shared/schema";
-import logoSrc from "@assets/WITS_Logo_Canva_1772373032615.png";
+const logoSrc = "/wits-logo.png";
 
 export default function Home() {
   const { data: settings } = useSettings();
@@ -76,7 +76,7 @@ export default function Home() {
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-40 md:h-56 w-auto mx-auto mb-5 mix-blend-multiply dark:mix-blend-screen"
+            className="h-40 md:h-56 w-auto mx-auto mb-5"
           />
 
           <div className="flex items-center justify-center gap-3 mb-7">
