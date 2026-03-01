@@ -74,7 +74,7 @@ export default function Home() {
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-32 md:h-44 w-auto mx-auto mb-6 drop-shadow-2xl"
+            className="h-32 md:h-44 w-auto mx-auto mb-6 mix-blend-multiply dark:mix-blend-screen"
           />
           <p className="text-xl text-muted-foreground max-w-xl mx-auto mb-8">
             Fresh homemade food, made daily.

@@ -17,7 +17,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-xl border-b border-border/40">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-12 w-auto" />
+            <img src={logoSrc} alt="Walk In The Spice" className="h-12 w-auto mix-blend-multiply dark:mix-blend-screen" />
           </Link>
 
           <div className="flex items-center gap-4">
@@ -112,7 +112,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border/40 bg-card py-12 mt-12">
         <div className="container mx-auto px-4 max-w-7xl text-center text-muted-foreground">
-          <img src={logoSrc} alt="Walk In The Spice" className="h-16 w-auto mx-auto mb-4 opacity-80" />
+          <img src={logoSrc} alt="Walk In The Spice" className="h-16 w-auto mx-auto mb-4 mix-blend-multiply dark:mix-blend-screen opacity-80" />
           <p className="text-sm">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
         </div>
       </footer>
