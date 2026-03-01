@@ -1,0 +1,244 @@
+1. Business Operating Rules
+1.1 Working Days
+
+You operate Monday to Saturday only
+
+No cooking or delivery on Sunday
+
+Customers can place orders on Sunday for the upcoming week
+
+1.2 Orderable Dates
+
+Customers can order only for:
+
+Mon–Sat of the configured week
+
+Controlled by:
+
+Settings → Orderable Week Start Date
+
+End date = Start + 5 days (Saturday)
+
+Allowed order date must satisfy:
+
+OrderableWeekStartDate <= OrderForDate <= OrderableWeekEndDate
+1.3 Sunday Behaviour
+
+On Sunday:
+
+App shows banner:
+
+“Now taking orders for next week (Mon–Sat)”
+
+No same-day option
+
+Only upcoming week Mon–Sat allowed
+
+⏰ 2. Cutoff Rules
+2.1 Same-Day Cutoff
+
+If OrderForDate = Today
+
+And current Sydney time > 12:00 PM
+
+Then:
+
+Block checkout
+
+Show WhatsApp CTA
+
+Display After Cutoff Message
+
+2.2 Future Dates
+
+If OrderForDate > Today
+→ No cutoff restriction
+
+📅 3. Weekly Publishing Rule
+
+Every Sunday you must:
+
+Create Daily Menu rows for Mon–Sat
+
+Tick Ordering Enabled
+
+Set Orderable Week Start Date = Monday
+
+Post menu on WhatsApp
+
+The system does NOT auto-switch weeks.
+
+🍛 4. Menu Rules
+4.1 Menu is Per Day
+
+Customer selects a date first
+
+Only sees Daily Menu rows for that date
+
+Must have:
+
+Available = true
+
+Ordering Enabled = true
+
+4.2 One Order = One Day
+
+Cart is for one selected date only
+
+No mixing multiple days in one checkout (MVP rule)
+
+🚚 5. Delivery Rules
+5.1 Delivery Eligibility
+
+Delivery allowed only if:
+
+Postcode exists in Delivery Zones
+
+Active = true
+
+Subtotal ≥ $30
+
+5.2 Delivery Fee
+
+Fee comes from Delivery Zones table
+
+Can be $0 (currently both zones are free)
+
+5.3 Pickup Rules
+
+Pickup always allowed
+
+Pickup window shown:
+
+4:00–7:30 PM (same day)
+
+No minimum subtotal for pickup
+
+👤 6. Customer Rules
+6.1 Mobile Required
+
+Mobile number is mandatory
+
+Used as unique identifier
+
+6.2 Customer Deduplication
+
+Mobile number must be normalized:
+
+Examples:
+
+0412 345 678
+
++61 412 345 678
+
+0412345678
+
+All normalize to:
+
++61412345678
+
+Deduplication rule:
+
+If Mobile Normalized exists → use that record
+Else → create new Customer
+💳 7. Payment Rules (Stripe)
+7.1 Payment Required
+
+Orders are only created after successful Stripe payment
+
+No unpaid manual orders via website
+
+7.2 Idempotency (Very Important)
+
+To prevent duplicates:
+
+Before creating order:
+
+Search Orders where Stripe Payment Intent ID = X
+If exists → do nothing
+Else → create order
+
+Prevents:
+
+Double-click payment
+
+Stripe webhook retries
+
+Network retry duplicates
+
+📦 8. Order Creation Rules
+
+When webhook fires:
+
+Validate PaymentIntent ID not already processed
+
+Upsert customer
+
+Create Order record
+
+Create Order Items linked to:
+
+Correct Daily Menu Line
+
+Correct Order
+
+Set:
+
+Payment Status = Paid
+
+Status = New
+
+🧮 9. Financial Calculation Rules
+9.1 Subtotal
+
+Sum of:
+
+Qty × Unit Price (from Daily Menu)
+9.2 Total
+Subtotal + Delivery Fee
+
+With null protection.
+
+🔒 10. Security Rules
+
+Airtable API key must never be exposed to frontend
+
+Only server talks to Airtable
+
+Stripe secret keys stored in environment variables
+
+Webhook endpoint verifies Stripe signature
+
+🖥 11. UI Behaviour Rules
+11.1 Date Dropdown Shows Only:
+
+Dates within Orderable Week
+
+Mon–Sat only
+
+Only dates that have menu
+
+Exclude today if past cutoff
+
+11.2 Sunday Banner
+
+If today is Sunday:
+Show:
+
+“Now taking orders for next week (Mon–Sat)”
+
+🚫 12. Explicitly NOT Supported (MVP)
+
+No subscriptions
+
+No multi-day checkout
+
+No customer accounts
+
+No login system
+
+No promo codes
+
+No inventory auto-limit enforcement
+
+No delivery outside allowed postcodes

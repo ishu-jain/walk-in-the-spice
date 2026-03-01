@@ -3,12 +3,14 @@
 export interface AppSettings {
   id: string;
   timezone: string;
-  dailyCutoffTime: string;  // e.g. "14:00"
+  dailyCutoffTime: string;  // e.g. "12:00 PM"
   afterCutoffMessage: string;
   whatsappLink: string | null;
   deliveryMinimumSubtotal: number;
   pickupAddress: string;
   pickupWindowText: string;
+  orderableWeekStartDate: string | null;  // YYYY-MM-DD
+  orderableWeekEndDate: string | null;    // YYYY-MM-DD
 }
 
 export interface DeliveryZone {

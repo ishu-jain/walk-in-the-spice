@@ -25,15 +25,19 @@ export async function getSettings() {
   const records = await base()(T.SETTINGS).select({ maxRecords: 1 }).all();
   if (!records.length) return null;
   const f = records[0].fields as any;
+  const rawEnd = f["Orderable Week End Date"];
+  const orderableWeekEndDate = rawEnd ? (rawEnd as string).split("T")[0] : null;
   return {
     id: records[0].id,
     timezone: f["Timezone"] || "UTC",
-    dailyCutoffTime: f["Daily cutoff time"] || "12:00",
+    dailyCutoffTime: f["Daily cutoff time"] || "12:00 PM",
     afterCutoffMessage: f["After cutoff message"] || "Ordering is closed for today.",
     whatsappLink: f["WhatsApp link"] || null,
     deliveryMinimumSubtotal: f["Delivery minimum subtotal"] || 0,
     pickupAddress: f["Pickup address"] || "",
     pickupWindowText: f["Pickup window text"] || "",
+    orderableWeekStartDate: (f["Orderable Week Start Date"] as string) || null,
+    orderableWeekEndDate,
   };
 }
 
@@ -184,6 +188,41 @@ export async function getAllDailyMenuEntries() {
   });
 }
 
+export async function getDailyMenuForWeek(startDate: string, endDate: string) {
+  const records = await base()(T.DAILY_MENU).select({
+    filterByFormula: `AND({Available} = 1, {Ordering Enabled} = 1, DATESTR({Menu Date}) >= '${startDate}', DATESTR({Menu Date}) <= '${endDate}')`,
+  }).all();
+
+  const menuItemIds = records
+    .map((r) => (r.fields as any)["Menu Item"]?.[0])
+    .filter(Boolean);
+
+  const menuItemMap: Record<string, any> = {};
+  if (menuItemIds.length > 0) {
+    const itemRecords = await base()(T.MENU_ITEMS).select({
+      filterByFormula: `OR(${menuItemIds.map((id: string) => `RECORD_ID()='${id}'`).join(",")})`,
+    }).all();
+    itemRecords.forEach((r) => { menuItemMap[r.id] = r.fields; });
+  }
+
+  return records.map((r) => {
+    const f = r.fields as any;
+    const menuItemId = f["Menu Item"]?.[0];
+    const menuItemFields = menuItemMap[menuItemId] || {};
+    return {
+      id: r.id,
+      menuDate: f["Menu Date"],
+      menuItemId: menuItemId || null,
+      menuItemName: (menuItemFields["Item Name"] as string) || "Unknown Item",
+      category: (menuItemFields["Category"] as string) || null,
+      priceToday: f["Price Today"] || menuItemFields["Default Price"] || 0,
+      available: f["Available"] !== false,
+      orderingEnabled: f["Ordering Enabled"] !== false,
+      maxQty: f["Max Qty"] || null,
+    };
+  });
+}
+
 export async function createDailyMenuItem(data: {
   menuDate: string;
   menuItemId: string;
@@ -228,8 +267,16 @@ export async function deleteDailyMenuItem(id: string) {
 
 // ─── CUSTOMERS ────────────────────────────────────────────────────────────────
 
-function normalizePhone(phone: string) {
-  return phone.replace(/\D/g, "");
+function normalizePhone(phone: string): string {
+  // Strip spaces, hyphens, brackets, dots
+  let cleaned = phone.replace(/[\s\-().]/g, "");
+  // +61412345678 → already normalized
+  if (cleaned.startsWith("+61") && cleaned.length >= 11) return cleaned;
+  // 0412345678 → +61412345678
+  if (cleaned.startsWith("0") && cleaned.length === 10) return "+61" + cleaned.slice(1);
+  // 61412345678 (no +) → +61412345678
+  if (cleaned.startsWith("61") && cleaned.length === 11) return "+" + cleaned;
+  return cleaned;
 }
 
 export async function getCustomers() {
@@ -322,8 +369,8 @@ async function enrichOrder(orderRecord: any) {
     deliveryFee: f["Delivery Fee"] || 0,
     subtotal: f["Subtotal"] || 0,
     total: f["Total"] || 0,
-    paymentStatus: f["Payment Status"] || "Pending",
-    status: f["Status"] || "Pending",
+    paymentStatus: f["Payment Status"] || null,
+    status: f["Status"] || "New",
     notes: f["Notes"] || null,
     items,
   };
@@ -379,8 +426,7 @@ export async function createOrder(input: CreateOrderInput) {
       ...(input.deliveryPostcode ? { "Delivery Postcode": input.deliveryPostcode } : {}),
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
       "Delivery Fee": input.deliveryFee,
-      "Payment Status": "Pending",
-      "Status": "Pending",
+      "Status": "New",
       ...(input.notes ? { "Notes": input.notes } : {}),
     } as any,
   }]);

@@ -3,16 +3,18 @@ import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
 import { useCreateOrder } from "@/hooks/use-orders";
+import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2, MessageCircle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { formatDateLong } from "@/hooks/use-settings";
 
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -27,8 +29,9 @@ type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { items, orderType, setOrderType, deliveryFee, setDeliveryFee, getSubtotal, getTotal, clearCart } = useCart();
+  const { items, orderType, setOrderType, deliveryFee, setDeliveryFee, getSubtotal, getTotal, clearCart, selectedDate } = useCart();
   const createOrder = useCreateOrder();
+  const { data: settings } = useSettings();
 
   const [postcodeStatus, setPostcodeStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
   const [postcodeChecked, setPostcodeChecked] = useState("");
@@ -39,9 +42,11 @@ export default function Checkout() {
   });
 
   const watchedPostcode = form.watch("postcode");
-  const watchedOrderType = orderType;
+  const subtotal = getSubtotal();
+  const deliveryMinimum = settings?.deliveryMinimumSubtotal || 0;
+  const belowDeliveryMinimum = orderType === "Delivery" && subtotal < deliveryMinimum;
 
-  // Check postcode against Airtable delivery zones
+  // Check postcode
   useEffect(() => {
     if (orderType !== "Delivery" || !watchedPostcode || watchedPostcode.length < 3) {
       setPostcodeStatus("idle");
@@ -68,7 +73,6 @@ export default function Checkout() {
     return () => clearTimeout(timer);
   }, [watchedPostcode, orderType]);
 
-  // Reset postcode check when switching order type
   useEffect(() => {
     setPostcodeStatus("idle");
     setPostcodeChecked("");
@@ -80,7 +84,11 @@ export default function Checkout() {
     return null;
   }
 
-  const today = new Date().toISOString().split("T")[0];
+  const orderForDate = selectedDate || new Date().toISOString().split("T")[0];
+
+  const canSubmit = orderType === "Pickup"
+    ? true
+    : (postcodeStatus === "valid" && !belowDeliveryMinimum);
 
   const onSubmit = (data: CheckoutFormValues) => {
     if (orderType === "Delivery" && postcodeStatus !== "valid") {
@@ -94,13 +102,13 @@ export default function Checkout() {
 
     createOrder.mutate({
       customer: { name: data.name, mobileRaw: data.phone, email: data.email || undefined },
-      orderForDate: today,
+      orderForDate,
       orderType,
       deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
       deliveryAddress: orderType === "Delivery" ? data.address : undefined,
       deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
       notes: data.notes || undefined,
-      items: items.map(item => ({
+      items: items.map((item) => ({
         menuItemName: item.menuItem.menuItemName,
         quantity: item.quantity,
         priceEach: item.menuItem.priceToday,
@@ -119,7 +127,12 @@ export default function Checkout() {
         <Button variant="ghost" className="mb-8 pl-0 hover:bg-transparent hover:text-primary" onClick={() => window.history.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Menu
         </Button>
-        <h1 className="text-3xl md:text-4xl font-display font-bold mb-8">Checkout</h1>
+        <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">Checkout</h1>
+        {selectedDate && (
+          <p className="text-muted-foreground mb-8">
+            Ordering for <strong>{formatDateLong(selectedDate)}</strong>
+          </p>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           <div className="lg:col-span-7 space-y-10">
@@ -140,11 +153,24 @@ export default function Checkout() {
                     >
                       {type === "Pickup" ? <Clock className="mb-2 h-6 w-6 text-primary" /> : <Truck className="mb-2 h-6 w-6 text-primary" />}
                       <span className="font-semibold text-lg">{type}</span>
-                      <span className="text-sm text-muted-foreground mt-1">{type === "Pickup" ? "Free" : "Fee based on postcode"}</span>
+                      <span className="text-sm text-muted-foreground mt-1">
+                        {type === "Pickup"
+                          ? (settings?.pickupWindowText || "Free")
+                          : `Min. $${deliveryMinimum.toFixed(2)} order`}
+                      </span>
                     </Label>
                   </div>
                 ))}
               </RadioGroup>
+
+              {/* Delivery minimum warning */}
+              {orderType === "Delivery" && belowDeliveryMinimum && (
+                <div className="mt-3 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  Delivery requires a minimum order of ${deliveryMinimum.toFixed(2)}.
+                  Your subtotal is ${subtotal.toFixed(2)} — add ${(deliveryMinimum - subtotal).toFixed(2)} more.
+                </div>
+              )}
             </section>
 
             <Separator />
@@ -164,8 +190,8 @@ export default function Checkout() {
                     )} />
                     <FormField control={form.control} name="phone" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Phone Number *</FormLabel>
-                        <FormControl><Input data-testid="input-phone" placeholder="07700 900000" className="rounded-xl h-12" {...field} /></FormControl>
+                        <FormLabel>Mobile Number *</FormLabel>
+                        <FormControl><Input data-testid="input-phone" placeholder="0412 345 678" className="rounded-xl h-12" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -185,13 +211,13 @@ export default function Checkout() {
                           <FormLabel>Postcode *</FormLabel>
                           <FormControl>
                             <div className="relative">
-                              <Input data-testid="input-postcode" placeholder="e.g. SW1A 1AA" className="rounded-xl h-12 pr-10" {...field} />
+                              <Input data-testid="input-postcode" placeholder="e.g. 2154" className="rounded-xl h-12 pr-10" {...field} />
                               {postcodeStatus === "valid" && <CheckCircle2 className="absolute right-3 top-3.5 h-5 w-5 text-green-500" />}
                               {postcodeStatus === "invalid" && <AlertCircle className="absolute right-3 top-3.5 h-5 w-5 text-destructive" />}
                             </div>
                           </FormControl>
                           {postcodeStatus === "checking" && <p className="text-xs text-muted-foreground">Checking postcode…</p>}
-                          {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — ${deliveryFee.toFixed(2)} fee</p>}
+                          {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — {deliveryFee === 0 ? "Free!" : `$${deliveryFee.toFixed(2)} fee`}</p>}
                           {postcodeStatus === "invalid" && <p className="text-xs text-destructive">Sorry, we don't deliver to this postcode yet.</p>}
                           <FormMessage />
                         </FormItem>
@@ -202,7 +228,7 @@ export default function Checkout() {
                           <FormControl>
                             <div className="relative">
                               <MapPin className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
-                              <Input data-testid="input-address" placeholder="123 High Street, Flat 2" className="rounded-xl h-12 pl-10" {...field} />
+                              <Input data-testid="input-address" placeholder="123 High Street, Unit 2" className="rounded-xl h-12 pl-10" {...field} />
                             </div>
                           </FormControl>
                           <FormMessage />
@@ -227,7 +253,7 @@ export default function Checkout() {
             <div className="bg-card border border-border/50 rounded-3xl p-6 md:p-8 shadow-xl sticky top-24">
               <h2 className="text-xl font-display font-bold mb-6">Order Summary</h2>
               <div className="space-y-3 mb-6">
-                {items.map(item => (
+                {items.map((item) => (
                   <div key={item.menuItem.id} className="flex justify-between">
                     <div className="flex gap-2">
                       <span className="text-muted-foreground">{item.quantity}×</span>
@@ -244,7 +270,11 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                   <span>Delivery</span>
-                  <span>{orderType === "Delivery" ? (postcodeStatus === "valid" ? `$${deliveryFee.toFixed(2)}` : "TBD") : "Free (Pickup)"}</span>
+                  <span>
+                    {orderType === "Delivery"
+                      ? postcodeStatus === "valid" ? (deliveryFee === 0 ? "Free" : `$${deliveryFee.toFixed(2)}`) : "TBD"
+                      : "Free (Pickup)"}
+                  </span>
                 </div>
                 <div className="flex justify-between text-xl font-bold pt-3 border-t border-border">
                   <span>Total</span>
@@ -258,11 +288,16 @@ export default function Checkout() {
                 type="submit"
                 form="checkout-form"
                 data-testid="button-place-order"
-                disabled={createOrder.isPending || (orderType === "Delivery" && postcodeStatus !== "valid")}
+                disabled={createOrder.isPending || !canSubmit}
                 className="w-full h-14 mt-4 rounded-xl text-lg font-bold shadow-lg shadow-primary/20"
               >
                 {createOrder.isPending ? "Placing Order…" : `Place Order · $${getTotal().toFixed(2)}`}
               </Button>
+              {orderType === "Delivery" && belowDeliveryMinimum && (
+                <p className="text-xs text-center text-muted-foreground mt-2">
+                  Add ${(deliveryMinimum - subtotal).toFixed(2)} more to your order to enable delivery.
+                </p>
+              )}
             </div>
           </div>
         </div>

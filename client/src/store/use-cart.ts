@@ -9,12 +9,14 @@ export interface CartItem {
 
 interface CartStore {
   items: CartItem[];
+  selectedDate: string | null;
   orderType: 'Pickup' | 'Delivery';
   deliveryFee: number;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   setOrderType: (type: 'Pickup' | 'Delivery') => void;
   setDeliveryFee: (fee: number) => void;
+  setSelectedDate: (date: string) => void;
   addItem: (item: DailyMenuItem) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
@@ -27,6 +29,7 @@ export const useCart = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      selectedDate: null,
       orderType: 'Pickup',
       deliveryFee: 0,
       isOpen: false,
@@ -34,6 +37,14 @@ export const useCart = create<CartStore>()(
       setIsOpen: (isOpen) => set({ isOpen }),
       setOrderType: (type) => set({ orderType: type }),
       setDeliveryFee: (fee) => set({ deliveryFee: fee }),
+
+      setSelectedDate: (date) => {
+        const current = get().selectedDate;
+        if (current !== date) {
+          // Switching date clears the cart
+          set({ selectedDate: date, items: [], deliveryFee: 0 });
+        }
+      },
 
       addItem: (item) => {
         set((state) => {
@@ -74,7 +85,7 @@ export const useCart = create<CartStore>()(
     }),
     {
       name: 'wits-cart',
-      partialize: (state) => ({ items: state.items, orderType: state.orderType }),
+      partialize: (state) => ({ items: state.items, orderType: state.orderType, selectedDate: state.selectedDate }),
     }
   )
 );

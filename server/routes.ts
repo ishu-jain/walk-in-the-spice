@@ -45,6 +45,42 @@ export async function registerRoutes(
     }
   });
 
+  // Weekly menu overview (public — which dates have items)
+  app.get("/api/daily-menu/week", async (req, res) => {
+    try {
+      const start = req.query.start as string;
+      const end = req.query.end as string;
+      if (!start || !end) return res.status(400).json({ message: "start and end required" });
+      const menu = await storage.getDailyMenuForWeek(start, end);
+      res.json(menu);
+    } catch (err: any) {
+      console.error("Week menu error:", err?.message);
+      res.status(500).json({ message: "Failed to fetch week menu" });
+    }
+  });
+
+  // Order tracking (public — by Airtable record ID)
+  app.get("/api/order/:id", async (req, res) => {
+    try {
+      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const order = await storage.getOrder(id);
+      if (!order) return res.status(404).json({ message: "Order not found" });
+      // Return limited info only
+      res.json({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        orderForDate: order.orderForDate,
+        orderType: order.orderType,
+        status: order.status,
+        total: order.total,
+        items: order.items,
+        customer: order.customer ? { name: order.customer.name } : null,
+      });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch order" });
+    }
+  });
+
   // Daily menu (customer-facing: today's available items)
   app.get(api.dailyMenu.list.path, async (req, res) => {
     try {

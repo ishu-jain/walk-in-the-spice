@@ -12,10 +12,12 @@ A daily food ordering web app with a customer storefront and admin dashboard.
 
 ## Key Features
 
-- **Storefront**: Browse today's daily menu, add to cart, checkout (pickup or delivery), postcode validation against Airtable Delivery Zones
+- **Storefront**: Date picker showing orderable week (Mon–Sat), browse menu by selected date, add to cart (cart tied to selected date — date change clears cart), checkout (pickup or delivery), postcode validation
 - **Admin Dashboard**: Protected at `/admin/login`, manage daily menu entries, master menu items, view orders and customers
+- **Business rules**: Sunday banner, same-day 12PM cutoff (Sydney time) with WhatsApp CTA, delivery minimum $30, AU phone normalization (+61 format)
 - **Cash on delivery/pickup only** (no payment processing)
 - **Max 50 orders/day**
+- **Order confirmation**: Fetches from public `/api/order/:id` endpoint, shows order number, date, items
 
 ## Airtable Tables (Base: apphKByhOldQioQJT)
 
