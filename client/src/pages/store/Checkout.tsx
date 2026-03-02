@@ -22,7 +22,7 @@ const checkoutSchema = z.object({
   email: z.string().email("Invalid email").optional().or(z.literal("")),
   phone: z.string().min(7, "Valid phone number is required"),
   address: z.string().optional(),
-  postcode: z.string().optional(),
+  postcode: z.string().regex(/^\d{4}$/, "Please enter a valid 4-digit postcode").optional().or(z.literal("")),
   notes: z.string().optional(),
 });
 
@@ -47,9 +47,9 @@ export default function Checkout() {
   const deliveryMinimum = settings?.deliveryMinimumSubtotal || 0;
   const belowDeliveryMinimum = orderType === "Delivery" && subtotal < deliveryMinimum;
 
-  // Check postcode via API
+  // Check postcode via API — only when format is a valid 4-digit Australian postcode
   useEffect(() => {
-    if (orderType !== "Delivery" || !watchedPostcode || watchedPostcode.length < 3) {
+    if (orderType !== "Delivery" || !watchedPostcode || !/^\d{4}$/.test(watchedPostcode)) {
       setPostcodeStatus("idle");
       return;
     }
