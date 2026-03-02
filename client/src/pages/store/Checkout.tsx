@@ -230,7 +230,17 @@ export default function Checkout() {
                           <FormLabel>Postcode *</FormLabel>
                           <FormControl>
                             <div className="relative">
-                              <Input data-testid="input-postcode" placeholder="e.g. 2154" className="rounded-xl h-12 pr-10" {...field} />
+                              <Input
+                                data-testid="input-postcode"
+                                placeholder="e.g. 2154"
+                                className="rounded-xl h-12 pr-10"
+                                {...field}
+                                onChange={(e) => {
+                                  field.onChange(e);
+                                  setPostcodeStatus("idle");
+                                  setPostcodeChecked("");
+                                }}
+                              />
                               {postcodeStatus === "valid" && <CheckCircle2 className="absolute right-3 top-3.5 h-5 w-5 text-green-500" />}
                               {postcodeStatus === "invalid" && <AlertCircle className="absolute right-3 top-3.5 h-5 w-5 text-destructive" />}
                             </div>
