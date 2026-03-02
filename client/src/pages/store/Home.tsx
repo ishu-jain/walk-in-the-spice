@@ -55,9 +55,11 @@ export default function Home() {
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
-  // Only show the "closed" banner when today actually had menu items (was an ordering day) AND the cutoff has passed
+  // Show the "orders closed" banner only when today had a menu but the cutoff has passed
+  // AND there are no future orderable dates left — that's when customers need the WhatsApp fallback.
+  // If future dates are still available, the customer can simply order for those instead.
   const todayHasMenu = weekMenu?.some((i) => i.menuDate === today) ?? false;
-  const isTodayClosed = settings && todayHasMenu
+  const isTodayClosed = settings && todayHasMenu && orderableDates.length === 0
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
