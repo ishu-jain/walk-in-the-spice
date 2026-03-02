@@ -29,7 +29,9 @@ export default function Home() {
     const allDates = dateRange(startDate, endDate);
     return allDates.filter((d) => {
       if (!datesWithItems.has(d)) return false;
-      // Exclude today if past cutoff
+      // Exclude days in the past
+      if (d < today) return false;
+      // Exclude today if its cutoff has already passed
       if (d === today && settings && isCutoffPassed(settings.dailyCutoffTime, d, timezone)) return false;
       return true;
     });
