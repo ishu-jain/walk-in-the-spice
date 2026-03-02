@@ -50,9 +50,13 @@ export default function Home() {
     return weekMenu.filter((i) => i.menuDate === selectedDate);
   }, [weekMenu, selectedDate]);
 
+  // True when the selected date is today AND its cutoff has passed (blocks Add to Order)
   const cutoffPassedToday = settings && selectedDate === today
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
+
+  // True whenever today's cutoff has passed — shown as a banner even after today is removed from the selector
+  const isTodayClosed = settings ? isCutoffPassed(settings.dailyCutoffTime, today, timezone) : false;
 
 
   return (
@@ -153,8 +157,8 @@ export default function Home() {
             </div>
           )}
 
-          {/* Cutoff passed for today */}
-          {cutoffPassedToday && settings && (
+          {/* Banner: today's ordering is closed — always visible once cutoff passes */}
+          {isTodayClosed && settings && (
             <div className="mb-8 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex items-start gap-3 flex-1">
                 <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
