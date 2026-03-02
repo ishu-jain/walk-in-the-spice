@@ -29,10 +29,8 @@ export default function Home() {
     const allDates = dateRange(startDate, endDate);
     return allDates.filter((d) => {
       if (!datesWithItems.has(d)) return false;
-      // Exclude days in the past
+      // Exclude days strictly in the past (before today)
       if (d < today) return false;
-      // Exclude today if its cutoff has already passed
-      if (d === today && settings && isCutoffPassed(settings.dailyCutoffTime, d, timezone)) return false;
       return true;
     });
   }, [startDate, endDate, weekMenu, settings, today, timezone]);
@@ -55,11 +53,9 @@ export default function Home() {
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
-  // Show the "orders closed" banner only when today had a menu but the cutoff has passed
-  // AND there are no future orderable dates left — that's when customers need the WhatsApp fallback.
-  // If future dates are still available, the customer can simply order for those instead.
+  // Show the banner when today is the selected date and its cutoff has passed
   const todayHasMenu = weekMenu?.some((i) => i.menuDate === today) ?? false;
-  const isTodayClosed = settings && todayHasMenu && orderableDates.length === 0
+  const isTodayClosed = settings && todayHasMenu && selectedDate === today
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
