@@ -15,6 +15,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { formatDateLong } from "@/hooks/use-settings";
+import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -207,6 +208,23 @@ export default function Checkout() {
 
                   {orderType === "Delivery" && (
                     <div className="space-y-4 p-4 bg-secondary/30 rounded-2xl border border-border/50">
+                      <FormField control={form.control} name="address" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Street Address *</FormLabel>
+                          <FormControl>
+                            <AddressAutocomplete
+                              data-testid="input-address"
+                              value={field.value ?? ""}
+                              onChange={field.onChange}
+                              onPostcodeFound={(pc) => {
+                                form.setValue("postcode", pc, { shouldValidate: true, shouldDirty: true });
+                              }}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">Start typing to search your address</p>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
                       <FormField control={form.control} name="postcode" render={({ field }) => (
                         <FormItem>
                           <FormLabel>Postcode *</FormLabel>
@@ -220,18 +238,6 @@ export default function Checkout() {
                           {postcodeStatus === "checking" && <p className="text-xs text-muted-foreground">Checking postcode…</p>}
                           {postcodeStatus === "valid" && <p className="text-xs text-green-600">Delivery available — {deliveryFee === 0 ? "Free!" : `$${deliveryFee.toFixed(2)} fee`}</p>}
                           {postcodeStatus === "invalid" && <p className="text-xs text-destructive">Sorry, we don't deliver to this postcode yet.</p>}
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                      <FormField control={form.control} name="address" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Street Address *</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <MapPin className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
-                              <Input data-testid="input-address" placeholder="123 High Street, Unit 2" className="rounded-xl h-12 pl-10" {...field} />
-                            </div>
-                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )} />
