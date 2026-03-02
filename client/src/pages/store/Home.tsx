@@ -55,8 +55,11 @@ export default function Home() {
     ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
     : false;
 
-  // True whenever today's cutoff has passed — shown as a banner even after today is removed from the selector
-  const isTodayClosed = settings ? isCutoffPassed(settings.dailyCutoffTime, today, timezone) : false;
+  // Only show the "closed" banner when today actually had menu items (was an ordering day) AND the cutoff has passed
+  const todayHasMenu = weekMenu?.some((i) => i.menuDate === today) ?? false;
+  const isTodayClosed = settings && todayHasMenu
+    ? isCutoffPassed(settings.dailyCutoffTime, today, timezone)
+    : false;
 
 
   return (
