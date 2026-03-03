@@ -1,0 +1,17 @@
+{
+  "name": "Walk In The Spice",
+  "short_name": "WITS",
+  "description": "Fresh homemade Indian food, made daily. Order online for pickup or delivery.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f5ef",
+  "theme_color": "#b03120",
+  "icons": [
+    {
+      "src": "/wits-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
