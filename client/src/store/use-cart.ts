@@ -54,10 +54,9 @@ export const useCart = create<CartStore>()(
               items: state.items.map((i) =>
                 i.menuItem.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
               ),
-              isOpen: true,
             };
           }
-          return { items: [...state.items, { menuItem: item, quantity: 1 }], isOpen: true };
+          return { items: [...state.items, { menuItem: item, quantity: 1 }] };
         });
       },
 
