@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import type { Server } from "http";
-import { requireAdminAuth } from "./auth";
 import * as storage from "./airtable-storage";
 import { api } from "@shared/routes";
 import { getUncachableStripeClient } from "./stripeClient";
@@ -66,7 +65,6 @@ export async function registerRoutes(
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const order = await storage.getOrder(id);
       if (!order) return res.status(404).json({ message: "Order not found" });
-      // Return limited info only
       res.json({
         id: order.id,
         orderNumber: order.orderNumber,
@@ -129,8 +127,6 @@ export async function registerRoutes(
         mode: "payment",
         success_url: `${baseUrl}/order/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/checkout`,
-        // Pre-fill email so Stripe never prompts the customer to type one.
-        // If the customer didn't provide an email we generate a silent placeholder.
         customer_email: customer.email || `${String(customer.mobileRaw || customer.phone || "").replace(/\D/g, "")}@noreply.invalid`,
         metadata: {
           customer_name: customer.name,
@@ -158,7 +154,6 @@ export async function registerRoutes(
     try {
       const { sessionId } = req.params;
 
-      // Check Airtable first
       const order = await storage.findOrderBySessionId(sessionId);
       if (order) {
         return res.json({
@@ -177,133 +172,12 @@ export async function registerRoutes(
         });
       }
 
-      // Not yet in Airtable — check Stripe payment status
       const stripe = await getUncachableStripeClient();
       const session = await stripe.checkout.sessions.retrieve(sessionId);
       res.json({ pending: true, paid: session.payment_status === "paid" });
     } catch (err: any) {
       console.error("Order by session error:", err?.message);
       res.status(500).json({ message: "Failed to fetch order status" });
-    }
-  });
-
-  // ─── ADMIN ROUTES ──────────────────────────────────────────────────────────
-
-  // Menu items
-  app.get(api.menuItems.list.path, requireAdminAuth, async (_req, res) => {
-    try {
-      res.json(await storage.getMenuItems());
-    } catch (err) {
-      res.status(500).json({ message: "Failed to fetch menu items" });
-    }
-  });
-
-  app.post(api.menuItems.create.path, requireAdminAuth, async (req, res) => {
-    try {
-      const item = await storage.createMenuItem(req.body);
-      res.status(201).json(item);
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  app.put(api.menuItems.update.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const item = await storage.updateMenuItem(id, req.body);
-      res.json(item);
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  app.delete(api.menuItems.delete.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      await storage.deleteMenuItem(id);
-      res.status(204).end();
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  // Daily menu (admin: all entries)
-  app.get(api.dailyMenu.all.path, requireAdminAuth, async (_req, res) => {
-    try {
-      res.json(await storage.getAllDailyMenuEntries());
-    } catch (err) {
-      res.status(500).json({ message: "Failed to fetch daily menu entries" });
-    }
-  });
-
-  app.post(api.dailyMenu.create.path, requireAdminAuth, async (req, res) => {
-    try {
-      const entry = await storage.createDailyMenuItem(req.body);
-      res.status(201).json(entry);
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  app.put(api.dailyMenu.update.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const entry = await storage.updateDailyMenuItem(id, req.body);
-      res.json(entry);
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  app.delete(api.dailyMenu.delete.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      await storage.deleteDailyMenuItem(id);
-      res.status(204).end();
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-
-  // Customers
-  app.get(api.customers.list.path, requireAdminAuth, async (_req, res) => {
-    try {
-      res.json(await storage.getCustomers());
-    } catch (err) {
-      res.status(500).json({ message: "Failed to fetch customers" });
-    }
-  });
-
-  // Orders
-  app.get(api.orders.list.path, requireAdminAuth, async (req, res) => {
-    try {
-      const filters: { date?: string; status?: string } = {};
-      if (req.query.date) filters.date = req.query.date as string;
-      if (req.query.status) filters.status = req.query.status as string;
-      res.json(await storage.getOrders(filters));
-    } catch (err) {
-      res.status(500).json({ message: "Failed to fetch orders" });
-    }
-  });
-
-  app.get(api.orders.get.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const order = await storage.getOrder(id);
-      if (!order) return res.status(404).json({ message: "Order not found" });
-      res.json(order);
-    } catch (err) {
-      res.status(500).json({ message: "Failed to fetch order" });
-    }
-  });
-
-  app.put(api.orders.update.path, requireAdminAuth, async (req, res) => {
-    try {
-      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const order = await storage.updateOrderStatus(id, req.body.status);
-      res.json(order);
-    } catch (err: any) {
-      res.status(500).json({ message: err.message });
     }
   });
 
