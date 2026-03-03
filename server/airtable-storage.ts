@@ -265,10 +265,14 @@ export async function deleteDailyMenuItem(id: string) {
 // ─── CUSTOMERS ────────────────────────────────────────────────────────────────
 
 function normalizePhone(phone: string): string {
-  // Strip spaces, hyphens, brackets, dots
-  let cleaned = phone.replace(/[\s\-().]/g, "");
+  // Strip all non-numeric characters except a leading +
+  let cleaned = phone.trim().replace(/[^\d+]/g, "");
+  // Remove any + not at the start
+  cleaned = cleaned.replace(/(?!^)\+/g, "");
   // +61412345678 → already normalized
   if (cleaned.startsWith("+61") && cleaned.length >= 11) return cleaned;
+  // 0061412345678 → +61412345678  (international dialling prefix 00)
+  if (cleaned.startsWith("0061") && cleaned.length === 13) return "+" + cleaned.slice(2);
   // 0412345678 → +61412345678
   if (cleaned.startsWith("0") && cleaned.length === 10) return "+61" + cleaned.slice(1);
   // 61412345678 (no +) → +61412345678
