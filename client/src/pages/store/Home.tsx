@@ -355,7 +355,7 @@ export default function Home() {
                   <Button
                     data-testid="button-checkout-bottom"
                     className="w-full h-13 rounded-xl text-base font-bold shadow-lg shadow-primary/20 gap-2"
-                    onClick={() => setLocation("/checkout")}
+                    onClick={() => { setLocation("/checkout"); window.scrollTo({ top: 0, behavior: "instant" }); }}
                   >
                     <CreditCard className="h-5 w-5" />
                     Proceed to Checkout · ${getTotal().toFixed(2)}
