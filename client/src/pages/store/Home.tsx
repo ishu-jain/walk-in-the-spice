@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 const logoSrc = "/wits-logo.png";
 
 export default function Home() {
   const { data: settings } = useSettings();
-  const { addItem, items, updateQuantity, selectedDate, setSelectedDate } = useCart();
+  const [, setLocation] = useLocation();
+  const { addItem, items, updateQuantity, selectedDate, setSelectedDate, orderType, setOrderType, getSubtotal, getTotal } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const timezone = settings?.timezone || "Australia/Sydney";
@@ -290,6 +294,74 @@ export default function Home() {
                         </div>
                       );
                     })}
+            </div>
+          )}
+
+          {/* Bottom checkout panel — shown when cart has items */}
+          {items.length > 0 && !cutoffPassedToday && (
+            <div className="mt-10 bg-card border border-border/60 rounded-3xl p-6 md:p-8 shadow-xl">
+              <div className="flex items-center gap-2 mb-6">
+                <ShoppingBag className="h-5 w-5 text-primary" />
+                <h2 className="text-xl font-display font-bold">Ready to order?</h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                {/* Pickup / Delivery selector */}
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">How would you like your order?</p>
+                  <RadioGroup
+                    value={orderType}
+                    onValueChange={(v) => setOrderType(v as "Pickup" | "Delivery")}
+                    className="grid grid-cols-2 gap-3"
+                    data-testid="radio-order-type"
+                  >
+                    {(["Pickup", "Delivery"] as const).map((type) => (
+                      <div key={type}>
+                        <RadioGroupItem value={type} id={`home-${type}`} className="peer sr-only" />
+                        <Label
+                          htmlFor={`home-${type}`}
+                          data-testid={`label-order-type-${type.toLowerCase()}`}
+                          className="flex flex-col items-center justify-center rounded-xl border-2 border-border bg-background p-4 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer transition-all"
+                        >
+                          {type === "Pickup" ? <Clock className="mb-1.5 h-5 w-5 text-primary" /> : <Truck className="mb-1.5 h-5 w-5 text-primary" />}
+                          <span className="font-semibold">{type}</span>
+                          <span className="text-xs text-muted-foreground mt-0.5">
+                            {type === "Pickup"
+                              ? (settings?.pickupWindowText || "Free")
+                              : `Min. $${(settings?.deliveryMinimumSubtotal || 0).toFixed(2)} order`}
+                          </span>
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+
+                {/* Order summary + button */}
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Order Summary</p>
+                  <div className="space-y-1.5 text-sm mb-4">
+                    {items.map((ci) => (
+                      <div key={ci.menuItem.id} className="flex justify-between text-muted-foreground">
+                        <span>{ci.quantity}× {ci.menuItem.menuItemName}</span>
+                        <span>${(Number(ci.menuItem.priceToday) * ci.quantity).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <Separator className="my-3" />
+                  <div className="flex justify-between font-bold text-lg mb-5">
+                    <span>Total</span>
+                    <span className="text-primary">${getTotal().toFixed(2)}</span>
+                  </div>
+                  <Button
+                    data-testid="button-checkout-bottom"
+                    className="w-full h-13 rounded-xl text-base font-bold shadow-lg shadow-primary/20 gap-2"
+                    onClick={() => setLocation("/checkout")}
+                  >
+                    <CreditCard className="h-5 w-5" />
+                    Proceed to Checkout · ${getTotal().toFixed(2)}
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </div>
