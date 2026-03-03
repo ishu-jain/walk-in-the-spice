@@ -20,9 +20,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
       <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-xl border-b border-border/50">
-        <div className="container mx-auto px-4 h-[100px] flex items-center justify-between max-w-7xl">
+        <div className="container mx-auto px-4 h-[80px] flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center hover:opacity-75 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-[88px] w-auto" />
+            <img src={logoSrc} alt="Walk In The Spice" className="h-[68px] w-auto" />
           </Link>
 
           <div className="flex items-center gap-4">
