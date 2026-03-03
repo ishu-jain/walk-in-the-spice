@@ -19,7 +19,7 @@ import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
+  email: z.string().email("Please enter a valid email address").min(1, "Email is required"),
   phone: z.string().refine((val) => {
     let cleaned = val.trim().replace(/[^\d+]/g, "");
     cleaned = cleaned.replace(/(?!^)\+/g, "");
@@ -209,7 +209,7 @@ export default function Checkout() {
                   </div>
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email (Optional)</FormLabel>
+                      <FormLabel>Email *</FormLabel>
                       <FormControl><Input data-testid="input-email" type="email" placeholder="jane@example.com" className="rounded-xl h-12" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>

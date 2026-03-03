@@ -127,7 +127,7 @@ export async function registerRoutes(
         mode: "payment",
         success_url: `${baseUrl}/order/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/checkout`,
-        customer_email: customer.email || `${String(customer.mobileRaw || customer.phone || "").replace(/\D/g, "")}@noreply.invalid`,
+        customer_email: customer.email || undefined,
         metadata: {
           customer_name: customer.name,
           customer_phone: customer.mobileRaw,
