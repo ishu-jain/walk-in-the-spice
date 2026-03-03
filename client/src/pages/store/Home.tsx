@@ -12,7 +12,7 @@ const logoSrc = "/wits-logo.png";
 
 export default function Home() {
   const { data: settings } = useSettings();
-  const { addItem, items, selectedDate, setSelectedDate } = useCart();
+  const { addItem, items, updateQuantity, selectedDate, setSelectedDate } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const timezone = settings?.timezone || "Australia/Sydney";
@@ -240,14 +240,53 @@ export default function Home() {
                               <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>
                             )}
                           </div>
-                          <button
-                            data-testid={`button-add-${item.id}`}
-                            className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
-                            onClick={() => addItem(item)}
-                            disabled={blocked}
-                          >
-                            {soldOut ? "Sold Out" : cutoffPassedToday ? "Orders Closed" : <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>}
-                          </button>
+                          {(() => {
+                            const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
+                            if (soldOut) {
+                              return (
+                                <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
+                                  Sold Out
+                                </button>
+                              );
+                            }
+                            if (cutoffPassedToday) {
+                              return (
+                                <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
+                                  Orders Closed
+                                </button>
+                              );
+                            }
+                            if (cartQty > 0) {
+                              return (
+                                <div className="flex items-center justify-between mt-5 h-11 rounded-xl border border-primary bg-primary/5 px-1">
+                                  <button
+                                    data-testid={`button-decrease-${item.id}`}
+                                    onClick={() => updateQuantity(item.id, cartQty - 1)}
+                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                                  >
+                                    <Minus className="h-3.5 w-3.5" />
+                                  </button>
+                                  <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary w-6 text-center">{cartQty}</span>
+                                  <button
+                                    data-testid={`button-increase-${item.id}`}
+                                    onClick={() => addItem(item)}
+                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              );
+                            }
+                            return (
+                              <button
+                                data-testid={`button-add-${item.id}`}
+                                className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
+                                onClick={() => addItem(item)}
+                              >
+                                <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
+                              </button>
+                            );
+                          })()}
                         </div>
                       );
                     })}
