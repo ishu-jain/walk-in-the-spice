@@ -258,19 +258,19 @@ export default function Home() {
                             }
                             if (cartQty > 0) {
                               return (
-                                <div className="flex items-center justify-between mt-5 h-11 rounded-xl border border-primary bg-primary/5 px-1">
+                                <div className="flex items-center justify-between mt-5 h-11 rounded-xl bg-primary px-1">
                                   <button
                                     data-testid={`button-decrease-${item.id}`}
                                     onClick={() => updateQuantity(item.id, cartQty - 1)}
-                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
                                   >
                                     <Minus className="h-3.5 w-3.5" />
                                   </button>
-                                  <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary w-6 text-center">{cartQty}</span>
+                                  <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary-foreground w-6 text-center">{cartQty}</span>
                                   <button
                                     data-testid={`button-increase-${item.id}`}
                                     onClick={() => addItem(item)}
-                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
                                   >
                                     <Plus className="h-3.5 w-3.5" />
                                   </button>
