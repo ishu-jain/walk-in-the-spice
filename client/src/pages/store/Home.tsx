@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
@@ -6,12 +6,14 @@ import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, date
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 const logoSrc = "/wits-logo.png";
 
 export default function Home() {
   const { data: settings } = useSettings();
-  const { addItem, selectedDate, setSelectedDate } = useCart();
+  const { addItem, items, selectedDate, setSelectedDate } = useCart();
+  const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const timezone = settings?.timezone || "Australia/Sydney";
   const isSunday = isSundayInTz(timezone);
@@ -127,7 +129,13 @@ export default function Home() {
                     <button
                       key={date}
                       data-testid={`button-date-${date}`}
-                      onClick={() => setSelectedDate(date)}
+                      onClick={() => {
+                        if (items.length > 0 && date !== selectedDate) {
+                          setPendingDate(date);
+                        } else {
+                          setSelectedDate(date);
+                        }
+                      }}
                       className={`shrink-0 flex flex-col items-center px-4 py-3 rounded-2xl border-2 transition-all text-sm font-medium ${
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20"
@@ -244,6 +252,29 @@ export default function Home() {
           )}
         </div>
       </section>
+      <AlertDialog open={!!pendingDate} onOpenChange={(open) => { if (!open) setPendingDate(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Change your order date?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You can only order for one date at a time. Switching to{" "}
+              <strong>{pendingDate ? formatDateLong(pendingDate) : ""}</strong> will
+              clear your current cart. Do you want to continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingDate(null)}>Keep current date</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingDate) setSelectedDate(pendingDate);
+                setPendingDate(null);
+              }}
+            >
+              Yes, change date
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </StoreLayout>
   );
 }
