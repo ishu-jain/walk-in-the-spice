@@ -32,6 +32,7 @@ export interface DailyMenuItem {
   menuDate: string;
   menuItemId: string | null;
   menuItemName: string;
+  description: string | null;
   priceToday: number;
   available: boolean;
   orderingEnabled: boolean;

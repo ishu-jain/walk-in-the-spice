@@ -225,7 +225,7 @@ export default function Home() {
                           className="bg-card rounded-2xl p-6 border border-border/60 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 flex flex-col group"
                         >
                           <div className="flex-1">
-                            <div className="flex justify-between items-start gap-3 mb-3">
+                            <div className="flex justify-between items-start gap-3 mb-2">
                               <h4 className="text-xl font-display font-semibold leading-tight group-hover:text-primary transition-colors">
                                 {item.menuItemName}
                               </h4>
@@ -233,8 +233,11 @@ export default function Home() {
                                 ${Number(item.priceToday).toFixed(2)}
                               </span>
                             </div>
+                            {item.description && (
+                              <p className="text-sm text-muted-foreground leading-relaxed mb-2">{item.description}</p>
+                            )}
                             {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
-                              <p className="text-xs text-amber-600 font-medium mt-1">Only {item.maxQty} left</p>
+                              <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>
                             )}
                           </div>
                           <button
