@@ -1,17 +1,21 @@
 import { ReactNode } from "react";
 import { Link } from "wouter";
-import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CalendarDays } from "lucide-react";
+import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CalendarDays, Clock, Truck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/store/use-cart";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { formatDateLong } from "@/hooks/use-settings";
+import { formatDateLong, useSettings } from "@/hooks/use-settings";
 const logoSrc = "/wits-logo.png";
 
 export function StoreLayout({ children }: { children: ReactNode }) {
-  const { items, isOpen, setIsOpen, updateQuantity, removeItem, getSubtotal, selectedDate } = useCart();
+  const { items, isOpen, setIsOpen, updateQuantity, removeItem, getSubtotal, selectedDate, orderType, setOrderType } = useCart();
+  const { data: settings } = useSettings();
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
+  const subtotal = getSubtotal();
+  const deliveryMinimum = settings?.deliveryMinimumSubtotal ?? 0;
+  const belowMinimum = orderType === "Delivery" && subtotal < deliveryMinimum;
 
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
@@ -43,7 +47,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                     </div>
                   )}
                 </SheetHeader>
-                
+
                 {items.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground space-y-4">
                     <ShoppingBag className="h-16 w-16 opacity-20" />
@@ -64,25 +68,25 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                             </div>
                             <div className="flex flex-col items-end gap-2">
                               <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   className="h-6 w-6 rounded-md hover:bg-background"
                                   onClick={() => updateQuantity(item.menuItem.id, item.quantity - 1)}
                                 >
                                   <Minus className="h-3 w-3" />
                                 </Button>
                                 <span className="w-4 text-center text-sm font-medium">{item.quantity}</span>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   className="h-6 w-6 rounded-md hover:bg-background"
                                   onClick={() => updateQuantity(item.menuItem.id, item.quantity + 1)}
                                 >
                                   <Plus className="h-3 w-3" />
                                 </Button>
                               </div>
-                              <button 
+                              <button
                                 onClick={() => removeItem(item.menuItem.id)}
                                 className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
                               >
@@ -93,14 +97,63 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                         ))}
                       </div>
                     </ScrollArea>
-                    <div className="pt-6 space-y-4">
+
+                    <div className="pt-4 space-y-4">
                       <Separator />
+
+                      {/* Pickup / Delivery selector */}
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">How would you like your order?</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(["Pickup", "Delivery"] as const).map((type) => (
+                            <button
+                              key={type}
+                              data-testid={`cart-order-type-${type.toLowerCase()}`}
+                              onClick={() => setOrderType(type)}
+                              className={`flex items-center justify-center gap-2 rounded-xl border-2 py-3 text-sm font-semibold transition-all ${
+                                orderType === type
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border bg-card text-muted-foreground hover:border-primary/40"
+                              }`}
+                            >
+                              {type === "Pickup"
+                                ? <Clock className="h-4 w-4" />
+                                : <Truck className="h-4 w-4" />}
+                              {type}
+                            </button>
+                          ))}
+                        </div>
+                        {orderType === "Delivery" && deliveryMinimum > 0 && (
+                          <p className="text-xs text-muted-foreground mt-1.5">
+                            Minimum order for delivery: <strong>${deliveryMinimum.toFixed(2)}</strong>
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Below minimum warning */}
+                      {belowMinimum && (
+                        <div className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <span>
+                            Add <strong>${(deliveryMinimum - subtotal).toFixed(2)}</strong> more to reach the delivery minimum.
+                          </span>
+                        </div>
+                      )}
+
                       <div className="flex justify-between font-medium text-lg">
                         <span>Subtotal</span>
-                        <span>${getSubtotal().toFixed(2)}</span>
+                        <span>${subtotal.toFixed(2)}</span>
                       </div>
-                      <Link href="/checkout" onClick={() => setIsOpen(false)}>
-                        <Button className="w-full rounded-xl h-14 text-lg font-semibold shadow-lg shadow-primary/25 hover:-translate-y-0.5 transition-all">
+
+                      <Link
+                        href={belowMinimum ? "#" : "/checkout"}
+                        onClick={() => { if (!belowMinimum) setIsOpen(false); }}
+                      >
+                        <Button
+                          data-testid="cart-checkout-button"
+                          disabled={belowMinimum}
+                          className="w-full rounded-xl h-14 text-lg font-semibold shadow-lg shadow-primary/25 hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                        >
                           Checkout <ArrowRight className="ml-2 h-5 w-5" />
                         </Button>
                       </Link>
