@@ -20,7 +20,16 @@ import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email").optional().or(z.literal("")),
-  phone: z.string().min(7, "Valid phone number is required"),
+  phone: z.string().refine((val) => {
+    let cleaned = val.trim().replace(/[^\d+]/g, "");
+    cleaned = cleaned.replace(/(?!^)\+/g, "");
+    if (cleaned.startsWith("+61") && cleaned.length >= 11) return true;
+    if (cleaned.startsWith("0061") && cleaned.length === 13) return true;
+    if (cleaned.startsWith("0") && cleaned.length === 10) return true;
+    if (cleaned.startsWith("61") && cleaned.length === 11) return true;
+    if (/^\d{9}$/.test(cleaned)) return true;
+    return false;
+  }, "Please enter a valid Australian mobile number"),
   address: z.string().optional(),
   postcode: z.string().regex(/^\d{4}$/, "Please enter a valid 4-digit postcode").optional().or(z.literal("")),
   notes: z.string().optional(),
