@@ -147,7 +147,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
                       <Link
                         href={belowMinimum ? "#" : "/checkout"}
-                        onClick={() => { if (!belowMinimum) setIsOpen(false); }}
+                        onClick={() => { if (!belowMinimum) { setIsOpen(false); window.scrollTo(0, 0); } }}
                       >
                         <Button
                           data-testid="cart-checkout-button"
