@@ -5,7 +5,7 @@ import { useCart } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
+import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 const logoSrc = "/wits-logo.png";
