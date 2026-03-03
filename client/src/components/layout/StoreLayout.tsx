@@ -1,15 +1,16 @@
 import { ReactNode } from "react";
 import { Link } from "wouter";
-import { ShoppingBag, Minus, Plus, Trash2, ArrowRight } from "lucide-react";
+import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/store/use-cart";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { formatDateLong } from "@/hooks/use-settings";
 const logoSrc = "/wits-logo.png";
 
 export function StoreLayout({ children }: { children: ReactNode }) {
-  const { items, isOpen, setIsOpen, updateQuantity, removeItem, getSubtotal } = useCart();
+  const { items, isOpen, setIsOpen, updateQuantity, removeItem, getSubtotal, selectedDate } = useCart();
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
@@ -35,6 +36,12 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               <SheetContent className="w-full sm:max-w-md flex flex-col border-l-0 shadow-2xl">
                 <SheetHeader className="px-1">
                   <SheetTitle className="font-display text-2xl">Your Order</SheetTitle>
+                  {selectedDate && (
+                    <div className="flex items-center gap-2 mt-1 text-sm text-primary font-medium">
+                      <CalendarDays className="h-4 w-4 shrink-0" />
+                      <span data-testid="cart-selected-date">{formatDateLong(selectedDate)}</span>
+                    </div>
+                  )}
                 </SheetHeader>
                 
                 {items.length === 0 ? (
