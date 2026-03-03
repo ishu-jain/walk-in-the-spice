@@ -277,6 +277,8 @@ function normalizePhone(phone: string): string {
   if (cleaned.startsWith("0") && cleaned.length === 10) return "+61" + cleaned.slice(1);
   // 61412345678 (no +) → +61412345678
   if (cleaned.startsWith("61") && cleaned.length === 11) return "+" + cleaned;
+  // 412345678 (9 digits, leading zero omitted) → +61412345678
+  if (/^\d{9}$/.test(cleaned)) return "+61" + cleaned;
   return cleaned;
 }
 
