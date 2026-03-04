@@ -83,21 +83,6 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize Stripe schema + managed webhook
-  try {
-    const databaseUrl = process.env.DATABASE_URL!;
-    await runMigrations({ databaseUrl });
-    const stripeSync = await getStripeSync();
-    const webhookBaseUrl = `https://${process.env.REPLIT_DOMAINS?.split(",")[0] || "localhost:5000"}`;
-    await stripeSync.findOrCreateManagedWebhook(`${webhookBaseUrl}/api/stripe/webhook`);
-    stripeSync.syncBackfill()
-      .then(() => log("Stripe data sync complete"))
-      .catch((err: any) => log(`Stripe sync error: ${err?.message}`));
-    log("Stripe initialized");
-  } catch (err: any) {
-    log(`Stripe init error (non-fatal): ${err?.message}`);
-  }
-
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
@@ -138,4 +123,22 @@ app.use((req, res, next) => {
       log(`serving on port ${port}`);
     },
   );
+
+  // Initialize Stripe schema + managed webhook in background (non-blocking)
+  // so the server can accept health checks immediately on startup
+  (async () => {
+    try {
+      const databaseUrl = process.env.DATABASE_URL!;
+      await runMigrations({ databaseUrl });
+      const stripeSync = await getStripeSync();
+      const webhookBaseUrl = `https://${process.env.REPLIT_DOMAINS?.split(",")[0] || "localhost:5000"}`;
+      await stripeSync.findOrCreateManagedWebhook(`${webhookBaseUrl}/api/stripe/webhook`);
+      stripeSync.syncBackfill()
+        .then(() => log("Stripe data sync complete"))
+        .catch((err: any) => log(`Stripe sync error: ${err?.message}`));
+      log("Stripe initialized");
+    } catch (err: any) {
+      log(`Stripe init error (non-fatal): ${err?.message}`);
+    }
+  })();
 })();
