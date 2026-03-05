@@ -166,7 +166,7 @@ export default function Home() {
               {settings?.pickupWindowText && (
                 <div className="flex items-center gap-1.5 text-muted-foreground text-sm mt-2">
                   <Clock className="h-3.5 w-3.5 text-primary" />
-                  {settings.pickupWindowText}
+                  {settings.pickupWindowText.replace(/\s*\(on the day\)/i, '')}
                 </div>
               )}
             </div>
@@ -328,7 +328,7 @@ export default function Home() {
                           <span className="font-semibold">{type}</span>
                           <span className="text-xs text-muted-foreground mt-0.5">
                             {type === "Pickup"
-                              ? (settings?.pickupWindowText || "Free")
+                              ? (settings?.pickupWindowText?.replace(/\s*\(on the day\)/i, '') || "Free")
                               : `Min. $${(settings?.deliveryMinimumSubtotal || 0).toFixed(2)} order`}
                           </span>
                         </Label>
