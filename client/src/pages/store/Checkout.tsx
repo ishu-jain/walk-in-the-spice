@@ -167,7 +167,7 @@ export default function Checkout() {
                       <span className="font-semibold text-lg">{type}</span>
                       <span className="text-sm text-muted-foreground mt-1">
                         {type === "Pickup"
-                          ? (settings?.pickupWindowText?.replace(/\s*\(on the day\)/i, '') || "Free")
+                          ? (settings?.pickupWindowText || "Free")
                           : `Min. $${deliveryMinimum.toFixed(2)} order`}
                       </span>
                     </Label>
