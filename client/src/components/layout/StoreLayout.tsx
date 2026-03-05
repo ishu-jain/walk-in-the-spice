@@ -20,16 +20,16 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
       <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-xl border-b border-border/50">
-        <div className="container mx-auto px-4 h-[64px] flex items-center justify-between max-w-7xl">
+        <div className="container mx-auto px-4 h-[80px] flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center hover:opacity-75 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-[60px] w-auto" style={{ mixBlendMode: 'multiply' }} />
+            <img src={logoSrc} alt="Walk In The Spice" className="h-[76px] w-auto" style={{ mixBlendMode: 'multiply' }} />
           </Link>
 
           <div className="flex items-center gap-4">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="relative rounded-full h-8 w-8 border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm">
-                  <ShoppingBag className="h-4 w-4" />
+                <Button variant="outline" size="icon" className="relative rounded-full border-primary/20 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm">
+                  <ShoppingBag className="h-5 w-5" />
                   {totalItems > 0 && (
                     <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full shadow-sm">
                       {totalItems}
