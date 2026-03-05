@@ -22,7 +22,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-xl border-b border-border/50">
         <div className="container mx-auto px-4 h-[64px] flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center hover:opacity-75 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-[60px] w-auto" />
+            <img src={logoSrc} alt="Walk In The Spice" className="h-[60px] w-auto" style={{ mixBlendMode: 'multiply' }} />
           </Link>
 
           <div className="flex items-center gap-4">
@@ -172,7 +172,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border/50 bg-card py-10 mt-8">
         <div className="container mx-auto px-4 max-w-7xl text-center">
-          <img src={logoSrc} alt="Walk In The Spice" className="h-14 w-auto mx-auto mb-5 opacity-80" />
+          <img src={logoSrc} alt="Walk In The Spice" className="h-14 w-auto mx-auto mb-5 opacity-80" style={{ mixBlendMode: 'multiply' }} />
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="h-px w-8 bg-border" />
             <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-medium">Homemade · Fresh Daily</span>

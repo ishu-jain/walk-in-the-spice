@@ -86,6 +86,7 @@ export default function Home() {
             src={logoSrc}
             alt="Walk In The Spice"
             className="h-40 md:h-56 w-auto mx-auto mb-3"
+            style={{ mixBlendMode: 'multiply' }}
           />
 
           <div className="flex items-center justify-center gap-3 mb-5">
