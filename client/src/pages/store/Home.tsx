@@ -81,7 +81,7 @@ export default function Home() {
           <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
         </div>
 
-        <div className="container relative mx-auto px-4 max-w-3xl text-center">
+        <div className="relative flex flex-col items-center mx-auto px-4 max-w-3xl text-center">
           <img
             src={logoSrc}
             alt="Walk In The Spice"
