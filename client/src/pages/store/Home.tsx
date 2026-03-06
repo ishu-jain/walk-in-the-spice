@@ -11,8 +11,6 @@ import { Separator } from "@/components/ui/separator";
 import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
-const logoSrc = "/wits-logo.png";
-
 export default function Home() {
   const { data: settings } = useSettings();
   const [, setLocation] = useLocation();
@@ -82,12 +80,6 @@ export default function Home() {
         </div>
 
         <div className="container relative mx-auto px-4 max-w-3xl text-center">
-          <img
-            src={logoSrc}
-            alt="Walk In The Spice"
-            className="h-[120px] w-auto mx-auto mb-3"
-          />
-
           <div className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-10 bg-primary/50" />
             <span className="text-primary text-[11px] font-semibold uppercase tracking-[0.22em]">
