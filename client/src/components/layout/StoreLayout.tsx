@@ -22,7 +22,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-xl border-b border-border/50">
         <div className="container mx-auto px-4 h-[80px] flex items-center justify-between max-w-7xl">
           <Link href="/" className="flex items-center hover:opacity-75 transition-opacity">
-            <img src={logoSrc} alt="Walk In The Spice" className="h-[76px] w-auto" style={{ mixBlendMode: 'multiply' }} />
+            <img src={logoSrc} alt="Walk In The Spice" className="h-[56px] w-auto" style={{ mixBlendMode: 'multiply' }} />
           </Link>
 
           <div className="flex items-center gap-4">

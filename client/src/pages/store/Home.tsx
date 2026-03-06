@@ -85,7 +85,7 @@ export default function Home() {
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-40 md:h-56 w-auto mx-auto mb-3"
+            className="h-[120px] w-auto mx-auto mb-3"
             style={{ mixBlendMode: 'multiply' }}
           />
 
