@@ -81,11 +81,11 @@ export default function Home() {
           <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
         </div>
 
-        <div className="relative flex flex-col items-center w-full mx-auto px-4 max-w-3xl text-center">
+        <div className="container relative mx-auto px-4 max-w-3xl text-center">
           <img
             src={logoSrc}
             alt="Walk In The Spice"
-            className="h-[120px] w-auto block mx-auto mb-3"
+            className="h-[120px] w-auto mx-auto mb-3"
             style={{ mixBlendMode: 'multiply' }}
           />
 
