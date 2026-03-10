@@ -477,7 +477,7 @@ async function enrichOrder(orderRecord: any) {
     id: orderRecord.id,
     orderNumber: f["Order #"] || null,
     createdAt: f["Created"] || null,
-    orderForDate: f["Order For Date"] || null,
+    orderForDate: f["Order Date"] || null,
     customer,
     orderType: f["Order Type"] || "pickup",
     deliveryPostcode: f["Delivery Postcode"] || null,
@@ -495,7 +495,7 @@ async function enrichOrder(orderRecord: any) {
 export async function getOrders(filters?: { date?: string; status?: string }) {
   let formula = "";
   const conditions: string[] = [];
-  if (filters?.date) conditions.push(`{Order For Date} = '${filters.date}'`);
+  if (filters?.date) conditions.push(`{Order Date} = '${filters.date}'`);
   if (filters?.status) conditions.push(`{Status} = '${filters.status}'`);
   if (conditions.length === 1) formula = conditions[0];
   else if (conditions.length > 1) formula = `AND(${conditions.join(",")})`;
@@ -524,7 +524,7 @@ export interface CreateOrderInput {
   deliveryFee: number;
   spiceLevel?: string;
   notes?: string;
-  items: { dailyMenuId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
+  items: { menuItemRecordId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
   stripePaymentIntentId?: string;
   stripeCheckoutSessionId?: string;
 }
@@ -558,7 +558,7 @@ export async function createOrder(input: CreateOrderInput) {
   const [orderRecord] = await base()(T.ORDERS).create([{
     fields: {
       "Customer": [customer.id],
-      "Order For Date": input.orderForDate,
+      "Order Date": input.orderForDate,
       "Order Type": input.orderType,
       ...(input.deliveryPostcode ? { "Delivery Postcode": input.deliveryPostcode } : {}),
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
@@ -576,12 +576,12 @@ export async function createOrder(input: CreateOrderInput) {
   if (input.items.length > 0) {
     await base()(T.ORDER_ITEMS).create(
       input.items.map((item) => {
-        const isRealDailyMenuRecord = item.dailyMenuId?.startsWith("rec");
+        const hasLinkedRecord = item.menuItemRecordId?.startsWith("rec");
         return {
           fields: {
             "Order": [orderRecord.id],
-            ...(isRealDailyMenuRecord
-              ? { "Daily Menu": [item.dailyMenuId] }
+            ...(hasLinkedRecord
+              ? { "Menu Item (Linked)": [item.menuItemRecordId] }
               : { "Menu Item": item.menuItemName }),
             "Quantity": item.quantity,
             "Line Item Total": item.priceEach * item.quantity,
