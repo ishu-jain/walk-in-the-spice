@@ -7,7 +7,7 @@ import { formatDateLong } from "@/hooks/use-settings";
 
 interface OrderSummary {
   id: string;
-  orderNumber: number | null;
+  orderNumber: string | null;
   orderForDate: string | null;
   orderType: string;
   status: string;
@@ -32,7 +32,7 @@ export default function OrderConfirmation() {
 
   const displayNumber = order?.orderNumber
     ? `#${order.orderNumber}`
-    : orderId ? `#${orderId.slice(-6).toUpperCase()}` : "";
+    : "";
 
   return (
     <StoreLayout>

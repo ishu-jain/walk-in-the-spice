@@ -8,7 +8,7 @@ import { useCart } from "@/store/use-cart";
 
 interface OrderSummary {
   id: string;
-  orderNumber: number | null;
+  orderNumber: string | null;
   orderForDate: string | null;
   orderType: string;
   status: string;
@@ -73,7 +73,7 @@ export default function OrderSuccess() {
 
   const displayNumber = order?.orderNumber
     ? `#${order.orderNumber}`
-    : sessionId ? `#${sessionId.slice(-6).toUpperCase()}` : "";
+    : "";
 
   return (
     <StoreLayout>

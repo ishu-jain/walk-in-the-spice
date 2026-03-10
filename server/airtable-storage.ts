@@ -498,7 +498,7 @@ async function enrichOrder(orderRecord: any) {
 
   return {
     id: orderRecord.id,
-    orderNumber: f["Order #"] || null,
+    orderNumber: f["Order # (Day-Month-Number)"] || null,
     createdAt: f["Created"] || null,
     orderForDate: f["Order Date"] || null,
     customer,
