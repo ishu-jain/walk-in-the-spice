@@ -128,6 +128,7 @@ export default function Checkout() {
         spiceLevel: data.spiceLevel,
         notes: data.notes || undefined,
         items: items.map((item) => ({
+          dailyMenuId: item.menuItem.id,
           menuItemName: item.menuItem.menuItemName,
           quantity: item.quantity,
           priceEach: item.menuItem.priceToday,

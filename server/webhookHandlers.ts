@@ -55,6 +55,7 @@ async function handleCheckoutComplete(session: any): Promise<void> {
     deliveryPostcode: meta.delivery_postcode || undefined,
     deliveryAddress: meta.delivery_address || undefined,
     deliveryFee: parseFloat(meta.delivery_fee || "0"),
+    spiceLevel: meta.spice_level || undefined,
     notes: meta.notes || undefined,
     items,
     stripePaymentIntentId: paymentIntentId,

@@ -524,7 +524,7 @@ export interface CreateOrderInput {
   deliveryFee: number;
   spiceLevel?: string;
   notes?: string;
-  items: { menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
+  items: { dailyMenuId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
   stripePaymentIntentId?: string;
   stripeCheckoutSessionId?: string;
 }
@@ -575,15 +575,20 @@ export async function createOrder(input: CreateOrderInput) {
   // 3. Create order items (linked to order)
   if (input.items.length > 0) {
     await base()(T.ORDER_ITEMS).create(
-      input.items.map((item) => ({
-        fields: {
-          "Order": [orderRecord.id],
-          "Menu Item": item.menuItemName,
-          "Quantity": item.quantity,
-          "Line Item Total": item.priceEach * item.quantity,
-          ...(item.specialInstructions ? { "Special Instructions": item.specialInstructions } : {}),
-        } as any,
-      }))
+      input.items.map((item) => {
+        const isRealDailyMenuRecord = item.dailyMenuId?.startsWith("rec");
+        return {
+          fields: {
+            "Order": [orderRecord.id],
+            ...(isRealDailyMenuRecord
+              ? { "Daily Menu": [item.dailyMenuId] }
+              : { "Menu Item": item.menuItemName }),
+            "Quantity": item.quantity,
+            "Line Item Total": item.priceEach * item.quantity,
+            ...(item.specialInstructions ? { "Special Instructions": item.specialInstructions } : {}),
+          } as any,
+        };
+      })
     );
   }
 
