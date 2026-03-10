@@ -129,7 +129,7 @@ export async function registerRoutes(
         payment_method_types: ["card"],
         line_items: items.map((item: any) => ({
           price_data: {
-            currency: "usd",
+            currency: "aud",
             unit_amount: Math.round(Number(item.priceEach) * 100),
             product_data: { name: item.menuItemName },
           },
