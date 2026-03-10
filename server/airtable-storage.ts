@@ -184,6 +184,8 @@ export async function getDailyMenu(date?: string) {
       maxQty: f["Max Qty"] || null,
       category: (menuItemFields["Category"] as string) || null,
       sideItems: (f["Includes"] as string) || null,
+      dealQty: (f["Deal Qty"] as number) || null,
+      dealPrice: (f["Deal Price"] as number) || null,
     };
   });
 
@@ -206,6 +208,8 @@ export async function getDailyMenu(date?: string) {
           maxQty: null,
           category: ri.category,
           sideItems: null,
+          dealQty: null,
+          dealPrice: null,
         });
       }
     }
@@ -250,6 +254,8 @@ export async function getAllDailyMenuEntries() {
       maxQty: f["Max Qty"] || null,
       category: (menuItemFields["Category"] as string) || null,
       sideItems: (f["Includes"] as string) || null,
+      dealQty: (f["Deal Qty"] as number) || null,
+      dealPrice: (f["Deal Price"] as number) || null,
     };
   });
 }
@@ -287,6 +293,8 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       maxQty: f["Max Qty"] || null,
       category: (menuItemFields["Category"] as string) || null,
       sideItems: (f["Includes"] as string) || null,
+      dealQty: (f["Deal Qty"] as number) || null,
+      dealPrice: (f["Deal Price"] as number) || null,
     };
   });
 
@@ -314,6 +322,8 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
             maxQty: null,
             category: ri.category,
             sideItems: null,
+            dealQty: null,
+            dealPrice: null,
           });
         }
       }

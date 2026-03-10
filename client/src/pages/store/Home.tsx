@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown, UtensilsCrossed } from "lucide-react";
+import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown, UtensilsCrossed, Flame } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 export default function Home() {
@@ -65,15 +65,18 @@ export default function Home() {
   }, [weekMenu, selectedDate]);
 
   // Items grouped by category, sorted by Airtable field option order with uncategorised last
+  // Deal items are pulled out and placed first under "Deal of the Day"
   const categoryGroups = useMemo((): [string, DailyMenuItem[]][] => {
     if (menuForDate.length === 0) return [];
+    const dealItems = menuForDate.filter((i) => i.dealQty && i.dealPrice);
+    const nonDealItems = menuForDate.filter((i) => !i.dealQty || !i.dealPrice);
     const grouped = new Map<string, DailyMenuItem[]>();
-    for (const item of menuForDate) {
+    for (const item of nonDealItems) {
       const cat = item.category || "Other";
       if (!grouped.has(cat)) grouped.set(cat, []);
       grouped.get(cat)!.push(item);
     }
-    return [...grouped.entries()].sort(([a], [b]) => {
+    const sorted = [...grouped.entries()].sort(([a], [b]) => {
       const ai = categoryOrder.indexOf(a);
       const bi = categoryOrder.indexOf(b);
       if (a === "Other" && b !== "Other") return 1;
@@ -83,6 +86,10 @@ export default function Home() {
       if (bi === -1) return -1;
       return ai - bi;
     });
+    if (dealItems.length > 0) {
+      return [["Deal of the Day", dealItems], ...sorted];
+    }
+    return sorted;
   }, [menuForDate, categoryOrder]);
 
   // True when the selected date is today AND its cutoff has passed (blocks Add to Order)
@@ -254,7 +261,8 @@ export default function Home() {
                       className="w-full flex items-center justify-between gap-3 py-2 px-1 text-left"
                     >
                       <div className="flex items-center gap-2.5">
-                        <h3 className="text-base font-display font-bold tracking-tight">{category}</h3>
+                        {category === "Deal of the Day" && <Flame className="h-4 w-4 text-amber-500" />}
+                        <h3 className={`text-base font-display font-bold tracking-tight ${category === "Deal of the Day" ? "text-amber-600 dark:text-amber-400" : ""}`}>{category}</h3>
                         <span className="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">{catItems.length}</span>
                       </div>
                       <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isCollapsed ? "" : "rotate-180"}`} />
@@ -288,12 +296,36 @@ export default function Home() {
                                     <p><span className="font-semibold">Includes:</span> {item.sideItems}</p>
                                   </div>
                                 )}
+                                {item.dealQty && item.dealPrice && (
+                                  <div className="mt-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                      <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Deal of the Day</span>
+                                    </div>
+                                    <div className="flex items-baseline gap-2">
+                                      <span data-testid={`text-deal-price-${item.id}`} className="text-xl font-bold text-amber-700 dark:text-amber-400">
+                                        ${Number(item.dealPrice).toFixed(2)}
+                                      </span>
+                                      <span data-testid={`text-deal-regular-price-${item.id}`} className="text-sm text-muted-foreground line-through">
+                                        ${(Number(item.priceToday) * item.dealQty).toFixed(2)}
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">for {item.dealQty}</span>
+                                    </div>
+                                  </div>
+                                )}
                                 {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
-                                  <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>
+                                  <p className="text-xs text-amber-600 font-medium mt-2">Only {item.maxQty} left</p>
                                 )}
                               </div>
                               {(() => {
                                 const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
+                                const hasDeal = !!(item.dealQty && item.dealPrice);
+                                const addDeal = () => {
+                                  const dealUnitPrice = Number(item.dealPrice!) / item.dealQty!;
+                                  const dealItem = { ...item, priceToday: dealUnitPrice };
+                                  updateQuantity(item.id, 0);
+                                  for (let i = 0; i < item.dealQty!; i++) addItem(dealItem);
+                                };
                                 if (soldOut) {
                                   return (
                                     <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
@@ -310,33 +342,57 @@ export default function Home() {
                                 }
                                 if (cartQty > 0) {
                                   return (
-                                    <div className="flex items-center justify-between mt-5 h-11 rounded-xl bg-primary px-1">
-                                      <button
-                                        data-testid={`button-decrease-${item.id}`}
-                                        onClick={() => updateQuantity(item.id, cartQty - 1)}
-                                        className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
-                                      >
-                                        <Minus className="h-3.5 w-3.5" />
-                                      </button>
-                                      <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary-foreground w-6 text-center">{cartQty}</span>
-                                      <button
-                                        data-testid={`button-increase-${item.id}`}
-                                        onClick={() => addItem(item)}
-                                        className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
-                                      >
-                                        <Plus className="h-3.5 w-3.5" />
-                                      </button>
+                                    <div className="mt-5 space-y-2">
+                                      <div className="flex items-center justify-between h-11 rounded-xl bg-primary px-1">
+                                        <button
+                                          data-testid={`button-decrease-${item.id}`}
+                                          onClick={() => updateQuantity(item.id, cartQty - 1)}
+                                          className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
+                                        >
+                                          <Minus className="h-3.5 w-3.5" />
+                                        </button>
+                                        <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary-foreground w-6 text-center">{cartQty}</span>
+                                        <button
+                                          data-testid={`button-increase-${item.id}`}
+                                          onClick={() => addItem(item)}
+                                          className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
+                                        >
+                                          <Plus className="h-3.5 w-3.5" />
+                                        </button>
+                                      </div>
+                                      {hasDeal && (
+                                        <button
+                                          data-testid={`button-add-deal-${item.id}`}
+                                          onClick={addDeal}
+                                          className="w-full rounded-xl h-10 text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition-all flex items-center justify-center gap-1.5"
+                                        >
+                                          <Flame className="h-3.5 w-3.5" />
+                                          Get Deal · {item.dealQty}× for ${Number(item.dealPrice).toFixed(2)}
+                                        </button>
+                                      )}
                                     </div>
                                   );
                                 }
                                 return (
-                                  <button
-                                    data-testid={`button-add-${item.id}`}
-                                    className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
-                                    onClick={() => addItem(item)}
-                                  >
-                                    <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
-                                  </button>
+                                  <div className="mt-5 space-y-2">
+                                    <button
+                                      data-testid={`button-add-${item.id}`}
+                                      className="w-full rounded-xl h-11 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
+                                      onClick={() => addItem(item)}
+                                    >
+                                      <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
+                                    </button>
+                                    {hasDeal && (
+                                      <button
+                                        data-testid={`button-add-deal-${item.id}`}
+                                        onClick={addDeal}
+                                        className="w-full rounded-xl h-10 text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition-all flex items-center justify-center gap-1.5"
+                                      >
+                                        <Flame className="h-3.5 w-3.5" />
+                                        Get Deal · {item.dealQty}× for ${Number(item.dealPrice).toFixed(2)}
+                                      </button>
+                                    )}
+                                  </div>
                                 );
                               })()}
                             </div>

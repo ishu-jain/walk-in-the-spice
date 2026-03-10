@@ -41,6 +41,8 @@ export interface DailyMenuItem {
   maxQty: number | null;
   category: string | null;
   sideItems: string | null;
+  dealQty: number | null;
+  dealPrice: number | null;
 }
 
 export interface Customer {
