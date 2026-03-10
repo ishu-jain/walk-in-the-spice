@@ -107,6 +107,19 @@ export async function deleteMenuItem(id: string) {
   await base()(T.MENU_ITEMS).destroy(id);
 }
 
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+
+function generateDateRange(startDate: string, endDate: string): string[] {
+  const dates: string[] = [];
+  const current = new Date(startDate + "T00:00:00Z");
+  const end = new Date(endDate + "T00:00:00Z");
+  while (current <= end) {
+    dates.push(current.toISOString().split("T")[0]);
+    current.setUTCDate(current.getUTCDate() + 1);
+  }
+  return dates;
+}
+
 // ─── DAILY MENU ───────────────────────────────────────────────────────────────
 
 export async function getDailyMenu(date?: string) {
@@ -244,13 +257,13 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
     };
   });
 
-  // Inject regular items for every date that already has at least one entry
+  // Inject regular items for every date in the week range
   const allItems = await getMenuItems();
   const regularItems = allItems.filter((i) => i.isRegular && i.active);
   if (regularItems.length > 0) {
-    // Dates that have at least one manually-scheduled item (YYYY-MM-DD)
-    const activeDates = [...new Set(entries.map((e) => (e.menuDate as string).split("T")[0]))];
-    for (const date of activeDates) {
+    // All dates in the range, not just those with manual entries
+    const allDates = generateDateRange(startDate, endDate);
+    for (const date of allDates) {
       const scheduledIds = new Set(
         entries.filter((e) => (e.menuDate as string).split("T")[0] === date).map((e) => e.menuItemId)
       );
