@@ -566,7 +566,36 @@ export async function createOrder(input: CreateOrderInput) {
     });
   }
 
-  // 2. Create the order record
+  // 2. Fetch roti/paratha counts for all linked menu items in this order
+  const linkedMenuItemIds = input.items
+    .map(i => i.menuItemRecordId)
+    .filter((id): id is string => !!id && id.startsWith("rec"));
+
+  const rotiParathaMap: Record<string, { rotiCount: number; parathaCount: number }> = {};
+  if (linkedMenuItemIds.length > 0) {
+    const menuItemRecords = await base()(T.MENU_ITEMS).select({
+      filterByFormula: `OR(${linkedMenuItemIds.map(id => `RECORD_ID()='${id}'`).join(",")})`,
+      fields: ["Roti Count", "Paratha Count"],
+    }).all();
+    menuItemRecords.forEach(r => {
+      const f = r.fields as any;
+      rotiParathaMap[r.id] = {
+        rotiCount: Number(f["Roti Count"] || 0),
+        parathaCount: Number(f["Paratha Count"] || 0),
+      };
+    });
+  }
+
+  // Calculate order-level totals
+  let totalRotis = 0;
+  let totalParathas = 0;
+  for (const item of input.items) {
+    const counts = rotiParathaMap[item.menuItemRecordId || ""] || { rotiCount: 0, parathaCount: 0 };
+    totalRotis += item.quantity * counts.rotiCount;
+    totalParathas += item.quantity * counts.parathaCount;
+  }
+
+  // 3. Create the order record (with production totals)
   const [orderRecord] = await base()(T.ORDERS).create([{
     fields: {
       "Customer": [customer.id],
@@ -576,6 +605,8 @@ export async function createOrder(input: CreateOrderInput) {
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
       "Delivery Fee": input.deliveryFee,
       "Status": "New",
+      ...(totalRotis > 0 ? { "Total Rotis": totalRotis } : {}),
+      ...(totalParathas > 0 ? { "Total Parathas": totalParathas } : {}),
       ...(input.spiceLevel ? { "Spice Level": input.spiceLevel } : {}),
       ...(input.stripePaymentIntentId ? { "Payment Status": "Paid" } : {}),
       ...(input.stripePaymentIntentId ? { "Stripe Payment Intent ID": input.stripePaymentIntentId } : {}),
@@ -584,11 +615,14 @@ export async function createOrder(input: CreateOrderInput) {
     } as any,
   }]);
 
-  // 3. Create order items (linked to order)
+  // 4. Create order items (with per-line roti/paratha counts)
   if (input.items.length > 0) {
     await base()(T.ORDER_ITEMS).create(
       input.items.map((item) => {
         const hasLinkedRecord = item.menuItemRecordId?.startsWith("rec");
+        const counts = rotiParathaMap[item.menuItemRecordId || ""] || { rotiCount: 0, parathaCount: 0 };
+        const rotis = item.quantity * counts.rotiCount;
+        const parathas = item.quantity * counts.parathaCount;
         return {
           fields: {
             "Order": [orderRecord.id],
@@ -597,6 +631,8 @@ export async function createOrder(input: CreateOrderInput) {
               : { "Menu Item": item.menuItemName }),
             "Quantity": item.quantity,
             "Line Item Total": item.priceEach * item.quantity,
+            ...(rotis > 0 ? { "Rotis": rotis } : {}),
+            ...(parathas > 0 ? { "Parathas": parathas } : {}),
             ...(item.specialInstructions ? { "Special Instructions": item.specialInstructions } : {}),
           } as any,
         };
@@ -604,7 +640,7 @@ export async function createOrder(input: CreateOrderInput) {
     );
   }
 
-  // 4. Return the full order
+  // 5. Return the full order
   return getOrder(orderRecord.id);
 }
 
