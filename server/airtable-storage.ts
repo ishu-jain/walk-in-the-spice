@@ -76,6 +76,7 @@ export async function getMenuItems() {
       name: f["Item Name"] || "",
       defaultPrice: f["Default Price"] || 0,
       active: f["Active"] !== false,
+      isRegular: f["Regular"] === true,
     };
   });
 }
@@ -129,7 +130,7 @@ export async function getDailyMenu(date?: string) {
     });
   }
 
-  return records.map((r) => {
+  const entries = records.map((r) => {
     const f = r.fields as any;
     const menuItemId = f["Menu Item"]?.[0];
     const menuItemFields = menuItemMap[menuItemId] || {};
@@ -145,6 +146,30 @@ export async function getDailyMenu(date?: string) {
       maxQty: f["Max Qty"] || null,
     };
   });
+
+  // Inject regular items not already scheduled for this date
+  const allItems = await getMenuItems();
+  const regularItems = allItems.filter((i) => i.isRegular && i.active);
+  if (regularItems.length > 0) {
+    const scheduledIds = new Set(entries.map((e) => e.menuItemId));
+    for (const ri of regularItems) {
+      if (!scheduledIds.has(ri.id)) {
+        entries.push({
+          id: `regular-${ri.id}-${targetDate}`,
+          menuDate: targetDate,
+          menuItemId: ri.id,
+          menuItemName: ri.name,
+          description: null,
+          priceToday: ri.defaultPrice,
+          available: true,
+          orderingEnabled: true,
+          maxQty: null,
+        });
+      }
+    }
+  }
+
+  return entries;
 }
 
 export async function getAllDailyMenuEntries() {
@@ -202,7 +227,7 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
     itemRecords.forEach((r) => { menuItemMap[r.id] = r.fields; });
   }
 
-  return records.map((r) => {
+  const entries = records.map((r) => {
     const f = r.fields as any;
     const menuItemId = f["Menu Item"]?.[0];
     const menuItemFields = menuItemMap[menuItemId] || {};
@@ -218,6 +243,36 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       maxQty: f["Max Qty"] || null,
     };
   });
+
+  // Inject regular items for every date that already has at least one entry
+  const allItems = await getMenuItems();
+  const regularItems = allItems.filter((i) => i.isRegular && i.active);
+  if (regularItems.length > 0) {
+    // Dates that have at least one manually-scheduled item (YYYY-MM-DD)
+    const activeDates = [...new Set(entries.map((e) => (e.menuDate as string).split("T")[0]))];
+    for (const date of activeDates) {
+      const scheduledIds = new Set(
+        entries.filter((e) => (e.menuDate as string).split("T")[0] === date).map((e) => e.menuItemId)
+      );
+      for (const ri of regularItems) {
+        if (!scheduledIds.has(ri.id)) {
+          entries.push({
+            id: `regular-${ri.id}-${date}`,
+            menuDate: date,
+            menuItemId: ri.id,
+            menuItemName: ri.name,
+            description: null,
+            priceToday: ri.defaultPrice,
+            available: true,
+            orderingEnabled: true,
+            maxQty: null,
+          });
+        }
+      }
+    }
+  }
+
+  return entries;
 }
 
 export async function createDailyMenuItem(data: {

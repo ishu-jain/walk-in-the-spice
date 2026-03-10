@@ -25,6 +25,7 @@ export interface MenuItem {
   name: string;
   defaultPrice: number;
   active: boolean;
+  isRegular: boolean;
 }
 
 export interface DailyMenuItem {
