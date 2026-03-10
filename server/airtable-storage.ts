@@ -567,6 +567,7 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   // 2. Create the order record
+  const nowSydney = new Date().toISOString();
   const [orderRecord] = await base()(T.ORDERS).create([{
     fields: {
       "Customer": [customer.id],
@@ -576,6 +577,7 @@ export async function createOrder(input: CreateOrderInput) {
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
       "Delivery Fee": input.deliveryFee,
       "Status": "New",
+      "Created At (Sydney)": nowSydney,
       ...(input.spiceLevel ? { "Spice Level": input.spiceLevel } : {}),
       ...(input.stripePaymentIntentId ? { "Payment Status": "Paid" } : {}),
       ...(input.stripePaymentIntentId ? { "Stripe Payment Intent ID": input.stripePaymentIntentId } : {}),
