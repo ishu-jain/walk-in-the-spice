@@ -77,6 +77,7 @@ export async function getMenuItems() {
       defaultPrice: f["Default Price"] || 0,
       active: f["Active"] !== false,
       isRegular: f["Regular"] === true,
+      category: (f["Category"] as string) || null,
     };
   });
 }
@@ -157,6 +158,7 @@ export async function getDailyMenu(date?: string) {
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,
       maxQty: f["Max Qty"] || null,
+      category: (menuItemFields["Category"] as string) || null,
     };
   });
 
@@ -177,6 +179,7 @@ export async function getDailyMenu(date?: string) {
           available: true,
           orderingEnabled: true,
           maxQty: null,
+          category: ri.category,
         });
       }
     }
@@ -219,6 +222,7 @@ export async function getAllDailyMenuEntries() {
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,
       maxQty: f["Max Qty"] || null,
+      category: (menuItemFields["Category"] as string) || null,
     };
   });
 }
@@ -254,6 +258,7 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       available: f["Available"] !== false,
       orderingEnabled: f["Ordering Enabled"] !== false,
       maxQty: f["Max Qty"] || null,
+      category: (menuItemFields["Category"] as string) || null,
     };
   });
 
@@ -279,6 +284,7 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
             available: true,
             orderingEnabled: true,
             maxQty: null,
+            category: ri.category,
           });
         }
       }

@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag } from "lucide-react";
+import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 export default function Home() {
@@ -16,6 +16,16 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const { addItem, items, updateQuantity, selectedDate, setSelectedDate, orderType, setOrderType, getSubtotal, getTotal } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+
+  function toggleCategory(cat: string) {
+    setCollapsedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  }
 
   const timezone = settings?.timezone || "Australia/Sydney";
   const isSunday = isSundayInTz(timezone);
@@ -51,6 +61,22 @@ export default function Home() {
     if (!weekMenu || !selectedDate) return [];
     return weekMenu.filter((i) => i.menuDate === selectedDate);
   }, [weekMenu, selectedDate]);
+
+  // Items grouped by category, sorted alphabetically with uncategorised last
+  const categoryGroups = useMemo((): [string, DailyMenuItem[]][] => {
+    if (menuForDate.length === 0) return [];
+    const grouped = new Map<string, DailyMenuItem[]>();
+    for (const item of menuForDate) {
+      const cat = item.category || "Other";
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat)!.push(item);
+    }
+    return [...grouped.entries()].sort(([a], [b]) => {
+      if (a === "Other" && b !== "Other") return 1;
+      if (b === "Other" && a !== "Other") return -1;
+      return a.localeCompare(b);
+    });
+  }, [menuForDate]);
 
   // True when the selected date is today AND its cutoff has passed (blocks Add to Order)
   const cutoffPassedToday = settings && selectedDate === today
@@ -210,82 +236,104 @@ export default function Home() {
               <p className="text-muted-foreground text-sm">Try selecting a different date above.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {menuForDate.map((item: DailyMenuItem) => {
-                      const soldOut = item.maxQty === 0;
-                      const blocked = cutoffPassedToday || soldOut;
-                      return (
-                        <div
-                          key={item.id}
-                          data-testid={`card-menu-item-${item.id}`}
-                          className="bg-card rounded-2xl p-6 border border-border/60 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 flex flex-col group"
-                        >
-                          <div className="flex-1">
-                            <div className="flex justify-between items-start gap-3 mb-2">
-                              <h4 className="text-xl font-display font-semibold leading-tight group-hover:text-primary transition-colors">
-                                {item.menuItemName}
-                              </h4>
-                              <span className="text-sm font-bold text-primary bg-primary/8 border border-primary/20 px-3 py-1 rounded-full shrink-0">
-                                ${Number(item.priceToday).toFixed(2)}
-                              </span>
-                            </div>
-                            {item.description && (
-                              <p className="text-sm text-muted-foreground leading-relaxed mb-2">{item.description}</p>
-                            )}
-                            {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
-                              <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>
-                            )}
-                          </div>
-                          {(() => {
-                            const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
-                            if (soldOut) {
-                              return (
-                                <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
-                                  Sold Out
-                                </button>
-                              );
-                            }
-                            if (cutoffPassedToday) {
-                              return (
-                                <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
-                                  Orders Closed
-                                </button>
-                              );
-                            }
-                            if (cartQty > 0) {
-                              return (
-                                <div className="flex items-center justify-between mt-5 h-11 rounded-xl bg-primary px-1">
-                                  <button
-                                    data-testid={`button-decrease-${item.id}`}
-                                    onClick={() => updateQuantity(item.id, cartQty - 1)}
-                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
-                                  >
-                                    <Minus className="h-3.5 w-3.5" />
-                                  </button>
-                                  <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary-foreground w-6 text-center">{cartQty}</span>
-                                  <button
-                                    data-testid={`button-increase-${item.id}`}
-                                    onClick={() => addItem(item)}
-                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
-                                  >
-                                    <Plus className="h-3.5 w-3.5" />
-                                  </button>
+            <div className="space-y-8">
+              {categoryGroups.map(([category, catItems]) => {
+                const isCollapsed = collapsedCategories.has(category);
+                return (
+                  <div key={category}>
+                    <button
+                      data-testid={`category-header-${category}`}
+                      onClick={() => toggleCategory(category)}
+                      className="w-full flex items-center justify-between gap-3 py-2 px-1 text-left"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <h3 className="text-base font-display font-bold tracking-tight">{category}</h3>
+                        <span className="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">{catItems.length}</span>
+                      </div>
+                      <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isCollapsed ? "" : "rotate-180"}`} />
+                    </button>
+                    <div className="border-t border-border/50 mb-5" />
+                    {!isCollapsed && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {catItems.map((item: DailyMenuItem) => {
+                          const soldOut = item.maxQty === 0;
+                          return (
+                            <div
+                              key={item.id}
+                              data-testid={`card-menu-item-${item.id}`}
+                              className="bg-card rounded-2xl p-6 border border-border/60 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 flex flex-col group"
+                            >
+                              <div className="flex-1">
+                                <div className="flex justify-between items-start gap-3 mb-2">
+                                  <h4 className="text-xl font-display font-semibold leading-tight group-hover:text-primary transition-colors">
+                                    {item.menuItemName}
+                                  </h4>
+                                  <span className="text-sm font-bold text-primary bg-primary/8 border border-primary/20 px-3 py-1 rounded-full shrink-0">
+                                    ${Number(item.priceToday).toFixed(2)}
+                                  </span>
                                 </div>
-                              );
-                            }
-                            return (
-                              <button
-                                data-testid={`button-add-${item.id}`}
-                                className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
-                                onClick={() => addItem(item)}
-                              >
-                                <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
-                              </button>
-                            );
-                          })()}
-                        </div>
-                      );
-                    })}
+                                {item.description && (
+                                  <p className="text-sm text-muted-foreground leading-relaxed mb-2">{item.description}</p>
+                                )}
+                                {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
+                                  <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>
+                                )}
+                              </div>
+                              {(() => {
+                                const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
+                                if (soldOut) {
+                                  return (
+                                    <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
+                                      Sold Out
+                                    </button>
+                                  );
+                                }
+                                if (cutoffPassedToday) {
+                                  return (
+                                    <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
+                                      Orders Closed
+                                    </button>
+                                  );
+                                }
+                                if (cartQty > 0) {
+                                  return (
+                                    <div className="flex items-center justify-between mt-5 h-11 rounded-xl bg-primary px-1">
+                                      <button
+                                        data-testid={`button-decrease-${item.id}`}
+                                        onClick={() => updateQuantity(item.id, cartQty - 1)}
+                                        className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
+                                      >
+                                        <Minus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span data-testid={`qty-${item.id}`} className="text-sm font-bold text-primary-foreground w-6 text-center">{cartQty}</span>
+                                      <button
+                                        data-testid={`button-increase-${item.id}`}
+                                        onClick={() => addItem(item)}
+                                        className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <button
+                                    data-testid={`button-add-${item.id}`}
+                                    className="w-full rounded-xl h-11 mt-5 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
+                                    onClick={() => addItem(item)}
+                                  >
+                                    <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 

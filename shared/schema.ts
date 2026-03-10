@@ -26,6 +26,7 @@ export interface MenuItem {
   defaultPrice: number;
   active: boolean;
   isRegular: boolean;
+  category: string | null;
 }
 
 export interface DailyMenuItem {
@@ -38,6 +39,7 @@ export interface DailyMenuItem {
   available: boolean;
   orderingEnabled: boolean;
   maxQty: number | null;
+  category: string | null;
 }
 
 export interface Customer {
