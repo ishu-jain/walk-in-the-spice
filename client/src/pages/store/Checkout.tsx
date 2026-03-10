@@ -260,7 +260,7 @@ export default function Checkout() {
                     <FormField control={form.control} name="phone" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Mobile Number *</FormLabel>
-                        <FormControl><Input data-testid="input-phone" placeholder="0412 345 678" className="rounded-xl h-12" {...field} /></FormControl>
+                        <FormControl><Input data-testid="input-phone" type="tel" inputMode="tel" placeholder="0412 345 678" className="rounded-xl h-12" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
