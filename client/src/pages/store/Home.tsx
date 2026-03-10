@@ -262,7 +262,7 @@ export default function Home() {
                     >
                       <div className="flex items-center gap-2.5">
                         {category === "Deal of the Day" && <Flame className="h-4 w-4 text-amber-500" />}
-                        <h3 className={`text-xl font-display font-bold tracking-tight uppercase ${category === "Deal of the Day" ? "text-amber-600 dark:text-amber-400" : ""}`}>{category}</h3>
+                        <h3 className={`text-xl font-display font-bold tracking-tight ${category === "Deal of the Day" ? "text-amber-600 dark:text-amber-400" : ""}`}>{category}</h3>
                         <span className="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">{catItems.length}</span>
                       </div>
                       <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isCollapsed ? "" : "rotate-180"}`} />
