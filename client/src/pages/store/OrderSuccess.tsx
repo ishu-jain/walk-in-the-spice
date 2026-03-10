@@ -24,6 +24,7 @@ export default function OrderSuccess() {
   const [loading, setLoading] = useState(true);
   const [timedOut, setTimedOut] = useState(false);
   const pollCount = useRef(0);
+  const hasOrder = useRef(false);
   const { clearCart } = useCart();
 
   useEffect(() => {
@@ -33,15 +34,19 @@ export default function OrderSuccess() {
     const poll = async () => {
       try {
         const res = await fetch(`/api/order/by-session/${sessionId}`);
-        if (!res.ok) return;
+        if (!res.ok) return false;
         const data = await res.json();
 
         if (data.paid) setPaid(true);
 
         if (!data.pending && data.order) {
           setOrder(data.order);
-          setLoading(false);
-          return true; // done
+          hasOrder.current = true;
+          // Keep polling until Airtable computes the formula-based order number
+          if (data.order.orderNumber) {
+            setLoading(false);
+            return true;
+          }
         }
       } catch {
         /* ignore */
@@ -55,10 +60,10 @@ export default function OrderSuccess() {
 
       const interval = setInterval(async () => {
         pollCount.current += 1;
-        if (pollCount.current >= 15) {
+        if (pollCount.current >= 20) {
           clearInterval(interval);
           setLoading(false);
-          setTimedOut(true);
+          if (!hasOrder.current) setTimedOut(true);
           return;
         }
         const done = await poll();
