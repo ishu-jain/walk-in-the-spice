@@ -522,6 +522,7 @@ export interface CreateOrderInput {
   deliveryPostcode?: string;
   deliveryAddress?: string;
   deliveryFee: number;
+  spiceLevel?: string;
   notes?: string;
   items: { menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
   stripePaymentIntentId?: string;
@@ -563,6 +564,7 @@ export async function createOrder(input: CreateOrderInput) {
       ...(input.deliveryAddress ? { "Delivery Address": input.deliveryAddress } : {}),
       "Delivery Fee": input.deliveryFee,
       "Status": "New",
+      ...(input.spiceLevel ? { "Spice Level": input.spiceLevel } : {}),
       ...(input.stripePaymentIntentId ? { "Payment Status": "Paid" } : {}),
       ...(input.stripePaymentIntentId ? { "Stripe Payment Intent ID": input.stripePaymentIntentId } : {}),
       ...(input.stripeCheckoutSessionId ? { "Stripe Checkout Session ID": input.stripeCheckoutSessionId } : {}),

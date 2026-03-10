@@ -90,6 +90,7 @@ export interface CreateOrderRequest {
   deliveryPostcode?: string;
   deliveryAddress?: string;
   deliveryFee: number;
+  spiceLevel?: string;
   notes?: string;
   items: {
     menuItemName: string;

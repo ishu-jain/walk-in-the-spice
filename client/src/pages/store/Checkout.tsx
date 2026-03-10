@@ -9,13 +9,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Clock, MapPin, Truck, AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
+import { ArrowLeft, Clock, Truck, AlertCircle, CheckCircle2, CreditCard, Flame } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { formatDateLong } from "@/hooks/use-settings";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+
+const SPICE_LEVELS = [
+  { value: "Mild", label: "Mild", emoji: "🌿", description: "Gentle warmth" },
+  { value: "Medium", label: "Medium", emoji: "🌶️", description: "A little heat" },
+  { value: "Hot", label: "Hot", emoji: "🔥", description: "Bring the fire" },
+] as const;
 
 const checkoutSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -30,6 +36,7 @@ const checkoutSchema = z.object({
     if (/^\d{9}$/.test(cleaned)) return true;
     return false;
   }, "Please enter a valid Australian mobile number"),
+  spiceLevel: z.enum(["Mild", "Medium", "Hot"], { required_error: "Please select a spice level" }),
   address: z.string().optional(),
   postcode: z.string().regex(/^\d{4}$/, "Please enter a valid 4-digit postcode").optional().or(z.literal("")),
   notes: z.string().optional(),
@@ -48,7 +55,7 @@ export default function Checkout() {
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { name: "", email: "", phone: "", address: "", postcode: "", notes: "" },
+    defaultValues: { name: "", email: "", phone: "", spiceLevel: undefined, address: "", postcode: "", notes: "" },
   });
 
   const watchedPostcode = form.watch("postcode");
@@ -118,6 +125,7 @@ export default function Checkout() {
         deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
         deliveryAddress: orderType === "Delivery" ? data.address : undefined,
         deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
+        spiceLevel: data.spiceLevel,
         notes: data.notes || undefined,
         items: items.map((item) => ({
           menuItemName: item.menuItem.menuItemName,
@@ -186,11 +194,50 @@ export default function Checkout() {
 
             <Separator />
 
-            {/* Details */}
-            <section>
-              <h2 className="text-xl font-display font-bold mb-6">Your Details</h2>
-              <Form {...form}>
-                <form id="checkout-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Form {...form}>
+              <form id="checkout-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
+              {/* Spice Level */}
+              <section>
+                <h2 className="text-xl font-display font-bold mb-2">Spice Level</h2>
+                <p className="text-sm text-muted-foreground mb-5">How much heat do you like?</p>
+                <FormField
+                  control={form.control}
+                  name="spiceLevel"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <div className="grid grid-cols-3 gap-3" data-testid="spice-level-selector">
+                          {SPICE_LEVELS.map(({ value, label, emoji, description }) => (
+                            <button
+                              key={value}
+                              type="button"
+                              data-testid={`button-spice-${value.toLowerCase()}`}
+                              onClick={() => field.onChange(value)}
+                              className={`flex flex-col items-center justify-center rounded-xl border-2 p-4 transition-all cursor-pointer ${
+                                field.value === value
+                                  ? "border-primary bg-primary/5"
+                                  : "border-border bg-card hover:border-primary/40"
+                              }`}
+                            >
+                              <span className="text-2xl mb-1">{emoji}</span>
+                              <span className="font-semibold text-sm">{label}</span>
+                              <span className="text-xs text-muted-foreground mt-0.5">{description}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </section>
+
+              <Separator />
+
+              {/* Details */}
+              <section>
+                <h2 className="text-xl font-display font-bold mb-6">Your Details</h2>
+                <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <FormField control={form.control} name="name" render={({ field }) => (
                       <FormItem>
@@ -269,9 +316,10 @@ export default function Checkout() {
                       <FormControl><Input data-testid="input-notes" placeholder="Allergies, special requests…" className="rounded-xl h-12" {...field} /></FormControl>
                     </FormItem>
                   )} />
-                </form>
-              </Form>
-            </section>
+                </div>
+              </section>
+              </form>
+            </Form>
           </div>
 
           {/* Summary */}
