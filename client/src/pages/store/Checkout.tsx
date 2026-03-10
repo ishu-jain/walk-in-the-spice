@@ -134,6 +134,7 @@ export default function Checkout() {
           menuItemName: item.menuItem.menuItemName,
           quantity: item.quantity,
           priceEach: item.menuItem.priceToday,
+          sideChoice: item.sideChoice,
         })),
       },
       {

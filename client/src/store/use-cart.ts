@@ -5,6 +5,7 @@ import type { DailyMenuItem } from '@shared/schema';
 export interface CartItem {
   menuItem: DailyMenuItem;
   quantity: number;
+  sideChoice?: "Rotis" | "Rice";
 }
 
 interface CartStore {
@@ -17,7 +18,7 @@ interface CartStore {
   setOrderType: (type: 'Pickup' | 'Delivery') => void;
   setDeliveryFee: (fee: number) => void;
   setSelectedDate: (date: string) => void;
-  addItem: (item: DailyMenuItem) => void;
+  addItem: (item: DailyMenuItem, sideChoice?: "Rotis" | "Rice") => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -46,7 +47,7 @@ export const useCart = create<CartStore>()(
         }
       },
 
-      addItem: (item) => {
+      addItem: (item, sideChoice) => {
         set((state) => {
           const existing = state.items.find((i) => i.menuItem.id === item.id);
           if (existing) {
@@ -56,7 +57,7 @@ export const useCart = create<CartStore>()(
               ),
             };
           }
-          return { items: [...state.items, { menuItem: item, quantity: 1 }] };
+          return { items: [...state.items, { menuItem: item, quantity: 1, sideChoice }] };
         });
       },
 

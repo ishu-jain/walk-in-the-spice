@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown, UtensilsCrossed, Flame } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { DailyMenuItem } from "@shared/schema";
 export default function Home() {
   const { data: settings } = useSettings();
@@ -18,6 +19,7 @@ export default function Home() {
   const { addItem, items, updateQuantity, selectedDate, setSelectedDate, orderType, setOrderType, getSubtotal, getTotal } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  const [pendingSideChoiceItem, setPendingSideChoiceItem] = useState<DailyMenuItem | null>(null);
 
   function toggleCategory(cat: string) {
     setCollapsedCategories((prev) => {
@@ -378,7 +380,13 @@ export default function Home() {
                                     <button
                                       data-testid={`button-add-${item.id}`}
                                       className="w-full rounded-xl h-11 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
-                                      onClick={() => addItem(item)}
+                                      onClick={() => {
+                                        if (item.hasSideChoice) {
+                                          setPendingSideChoiceItem(item);
+                                        } else {
+                                          addItem(item);
+                                        }
+                                      }}
                                     >
                                       <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
                                     </button>
@@ -451,7 +459,14 @@ export default function Home() {
                   <div className="space-y-1.5 text-sm mb-4">
                     {items.map((ci) => (
                       <div key={ci.menuItem.id} className="flex justify-between text-muted-foreground">
-                        <span>{ci.quantity}× {ci.menuItem.menuItemName}</span>
+                        <span>
+                          {ci.quantity}× {ci.menuItem.menuItemName}
+                          {ci.sideChoice && (
+                            <span className="ml-1.5 text-xs text-primary/70 font-medium">
+                              ({ci.sideChoice === "Rotis" ? "4 Rotis 🫓" : "2× Rice 🍚"})
+                            </span>
+                          )}
+                        </span>
                         <span>${(Number(ci.menuItem.priceToday) * ci.quantity).toFixed(2)}</span>
                       </div>
                     ))}
@@ -475,6 +490,45 @@ export default function Home() {
           )}
         </div>
       </section>
+      <Dialog open={!!pendingSideChoiceItem} onOpenChange={(open) => { if (!open) setPendingSideChoiceItem(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Choose your side</DialogTitle>
+            <DialogDescription>
+              {pendingSideChoiceItem?.menuItemName} — pick one side to go with your meal.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <button
+              data-testid="button-side-choice-rotis"
+              onClick={() => {
+                if (pendingSideChoiceItem) {
+                  addItem(pendingSideChoiceItem, "Rotis");
+                  setPendingSideChoiceItem(null);
+                }
+              }}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
+            >
+              <span className="text-3xl">🫓</span>
+              <span className="font-semibold text-sm leading-tight">4 Rotis</span>
+            </button>
+            <button
+              data-testid="button-side-choice-rice"
+              onClick={() => {
+                if (pendingSideChoiceItem) {
+                  addItem(pendingSideChoiceItem, "Rice");
+                  setPendingSideChoiceItem(null);
+                }
+              }}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
+            >
+              <span className="text-3xl">🍚</span>
+              <span className="font-semibold text-sm leading-tight">2× Rice</span>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog open={!!pendingDate} onOpenChange={(open) => { if (!open) setPendingDate(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

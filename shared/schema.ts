@@ -27,6 +27,7 @@ export interface MenuItem {
   active: boolean;
   isRegular: boolean;
   category: string | null;
+  hasSideChoice: boolean;
 }
 
 export interface DailyMenuItem {
@@ -43,6 +44,7 @@ export interface DailyMenuItem {
   sideItems: string | null;
   dealQty: number | null;
   dealPrice: number | null;
+  hasSideChoice: boolean;
 }
 
 export interface Customer {

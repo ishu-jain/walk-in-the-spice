@@ -78,6 +78,7 @@ export async function getMenuItems() {
       active: f["Active"] !== false,
       isRegular: f["Regular"] === true,
       category: (f["Category"] as string) || null,
+      hasSideChoice: f["Has Side Choice"] === true,
     };
   });
 }
@@ -186,6 +187,7 @@ export async function getDailyMenu(date?: string) {
       sideItems: (f["Includes"] as string) || null,
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
+      hasSideChoice: menuItemFields["Has Side Choice"] === true,
     };
   });
 
@@ -210,6 +212,7 @@ export async function getDailyMenu(date?: string) {
           sideItems: null,
           dealQty: null,
           dealPrice: null,
+          hasSideChoice: ri.hasSideChoice,
         });
       }
     }
@@ -256,6 +259,7 @@ export async function getAllDailyMenuEntries() {
       sideItems: (f["Includes"] as string) || null,
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
+      hasSideChoice: menuItemFields["Has Side Choice"] === true,
     };
   });
 }
@@ -295,6 +299,7 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       sideItems: (f["Includes"] as string) || null,
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
+      hasSideChoice: menuItemFields["Has Side Choice"] === true,
     };
   });
 
@@ -324,6 +329,7 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
             sideItems: null,
             dealQty: null,
             dealPrice: null,
+            hasSideChoice: ri.hasSideChoice,
           });
         }
       }
@@ -525,7 +531,7 @@ export interface CreateOrderInput {
   deliveryFee: number;
   spiceLevel?: string;
   notes?: string;
-  items: { menuItemRecordId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string }[];
+  items: { menuItemRecordId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string; sideChoice?: "Rotis" | "Rice" }[];
   stripePaymentIntentId?: string;
   stripeCheckoutSessionId?: string;
 }
@@ -587,15 +593,22 @@ export async function createOrder(input: CreateOrderInput) {
     });
   }
 
-  // Calculate order-level totals
+  // Calculate order-level totals, respecting sideChoice for non-veg combos
   let totalRotis = 0;
   let totalParathas = 0;
   let totalRice = 0;
   for (const item of input.items) {
     const counts = rotiParathaMap[item.menuItemRecordId || ""] || { rotiCount: 0, parathaCount: 0, riceCount: 0 };
-    totalRotis += item.quantity * counts.rotiCount;
+    let effectiveRotiCount = counts.rotiCount;
+    let effectiveRiceCount = counts.riceCount;
+    if (item.sideChoice === "Rice") {
+      effectiveRotiCount = 0;
+    } else if (item.sideChoice === "Rotis") {
+      effectiveRiceCount = 0;
+    }
+    totalRotis += item.quantity * effectiveRotiCount;
     totalParathas += item.quantity * counts.parathaCount;
-    totalRice += item.quantity * counts.riceCount;
+    totalRice += item.quantity * effectiveRiceCount;
   }
 
   // 3. Create the order record (with production totals)
@@ -619,15 +632,22 @@ export async function createOrder(input: CreateOrderInput) {
     } as any,
   }]);
 
-  // 4. Create order items (with per-line roti/paratha counts)
+  // 4. Create order items (with per-line roti/paratha counts and side choice)
   if (input.items.length > 0) {
     await base()(T.ORDER_ITEMS).create(
       input.items.map((item) => {
         const hasLinkedRecord = item.menuItemRecordId?.startsWith("rec");
         const counts = rotiParathaMap[item.menuItemRecordId || ""] || { rotiCount: 0, parathaCount: 0, riceCount: 0 };
-        const rotis = item.quantity * counts.rotiCount;
+        let effectiveRotiCount = counts.rotiCount;
+        let effectiveRiceCount = counts.riceCount;
+        if (item.sideChoice === "Rice") {
+          effectiveRotiCount = 0;
+        } else if (item.sideChoice === "Rotis") {
+          effectiveRiceCount = 0;
+        }
+        const rotis = item.quantity * effectiveRotiCount;
         const parathas = item.quantity * counts.parathaCount;
-        const rice = item.quantity * counts.riceCount;
+        const rice = item.quantity * effectiveRiceCount;
         return {
           fields: {
             "Order": [orderRecord.id],
@@ -639,6 +659,7 @@ export async function createOrder(input: CreateOrderInput) {
             ...(rotis > 0 ? { "Rotis": rotis } : {}),
             ...(parathas > 0 ? { "Parathas": parathas } : {}),
             ...(rice > 0 ? { "Rice": rice } : {}),
+            ...(item.sideChoice ? { "Side Choice": item.sideChoice } : {}),
             ...(item.specialInstructions ? { "Special Instructions": item.specialInstructions } : {}),
           } as any,
         };
