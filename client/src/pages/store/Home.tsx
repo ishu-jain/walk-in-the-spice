@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown } from "lucide-react";
+import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown, UtensilsCrossed } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { DailyMenuItem } from "@shared/schema";
 export default function Home() {
@@ -281,6 +281,12 @@ export default function Home() {
                                 </div>
                                 {item.description && (
                                   <p className="text-sm text-muted-foreground leading-relaxed mb-2">{item.description}</p>
+                                )}
+                                {item.sideItems && (
+                                  <div className="flex items-start gap-1.5 mt-2 mb-1 text-sm text-primary/80">
+                                    <UtensilsCrossed className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                                    <p><span className="font-semibold">Includes:</span> {item.sideItems}</p>
+                                  </div>
                                 )}
                                 {item.maxQty !== null && item.maxQty <= 5 && item.maxQty > 0 && (
                                   <p className="text-xs text-amber-600 font-medium">Only {item.maxQty} left</p>

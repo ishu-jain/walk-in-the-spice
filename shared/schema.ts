@@ -40,6 +40,7 @@ export interface DailyMenuItem {
   orderingEnabled: boolean;
   maxQty: number | null;
   category: string | null;
+  sideItems: string | null;
 }
 
 export interface Customer {
