@@ -108,6 +108,30 @@ export async function deleteMenuItem(id: string) {
   await base()(T.MENU_ITEMS).destroy(id);
 }
 
+// ─── CATEGORY ORDER ───────────────────────────────────────────────────────────
+
+let _categoryOrderCache: string[] | null = null;
+
+export async function getCategoryOrder(): Promise<string[]> {
+  if (_categoryOrderCache) return _categoryOrderCache;
+  const token = process.env.AIRTABLE_API_TOKEN;
+  if (!token) return [];
+  try {
+    const res = await fetch(`https://api.airtable.com/v0/meta/bases/${BASE_ID}/tables`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return [];
+    const data = await res.json() as any;
+    const table = data.tables?.find((t: any) => t.id === T.MENU_ITEMS);
+    const field = table?.fields?.find((f: any) => f.name === "Category" && f.type === "singleSelect");
+    const choices: string[] = (field?.options?.choices ?? []).map((c: any) => c.name as string);
+    _categoryOrderCache = choices;
+    return choices;
+  } catch {
+    return [];
+  }
+}
+
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
 function generateDateRange(startDate: string, endDate: string): string[] {

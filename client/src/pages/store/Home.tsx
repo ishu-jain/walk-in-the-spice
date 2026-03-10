@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useCart } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -35,6 +36,7 @@ export default function Home() {
   const endDate = settings?.orderableWeekEndDate || null;
 
   const { data: weekMenu, isLoading } = useWeekMenu(startDate, endDate);
+  const { data: categoryOrder = [] } = useQuery<string[]>({ queryKey: ["/api/category-order"] });
 
   // All dates in the orderable week that have at least one menu item
   const orderableDates = useMemo(() => {
@@ -62,7 +64,7 @@ export default function Home() {
     return weekMenu.filter((i) => i.menuDate === selectedDate);
   }, [weekMenu, selectedDate]);
 
-  // Items grouped by category, sorted alphabetically with uncategorised last
+  // Items grouped by category, sorted by Airtable field option order with uncategorised last
   const categoryGroups = useMemo((): [string, DailyMenuItem[]][] => {
     if (menuForDate.length === 0) return [];
     const grouped = new Map<string, DailyMenuItem[]>();
@@ -72,11 +74,16 @@ export default function Home() {
       grouped.get(cat)!.push(item);
     }
     return [...grouped.entries()].sort(([a], [b]) => {
+      const ai = categoryOrder.indexOf(a);
+      const bi = categoryOrder.indexOf(b);
       if (a === "Other" && b !== "Other") return 1;
       if (b === "Other" && a !== "Other") return -1;
-      return a.localeCompare(b);
+      if (ai === -1 && bi === -1) return a.localeCompare(b);
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      return ai - bi;
     });
-  }, [menuForDate]);
+  }, [menuForDate, categoryOrder]);
 
   // True when the selected date is today AND its cutoff has passed (blocks Add to Order)
   const cutoffPassedToday = settings && selectedDate === today

@@ -22,6 +22,17 @@ export async function registerRoutes(
     }
   });
 
+  // Category order (from Airtable single-select field definition)
+  app.get("/api/category-order", async (_req, res) => {
+    try {
+      const order = await storage.getCategoryOrder();
+      res.json(order);
+    } catch (err: any) {
+      console.error("Category order error:", err?.message || err);
+      res.status(500).json({ message: "Failed to fetch category order" });
+    }
+  });
+
   // Delivery zones
   app.get(api.deliveryZones.list.path, async (_req, res) => {
     try {
