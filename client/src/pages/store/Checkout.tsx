@@ -53,6 +53,7 @@ export default function Checkout() {
   const [postcodeStatus, setPostcodeStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
   const [postcodeChecked, setPostcodeChecked] = useState("");
   const [deliverySuburb, setDeliverySuburb] = useState("");
+  const [suburbCheckedKey, setSuburbCheckedKey] = useState("");
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -64,17 +65,21 @@ export default function Checkout() {
   const deliveryMinimum = settings?.deliveryMinimumSubtotal || 0;
   const belowDeliveryMinimum = orderType === "Delivery" && subtotal < deliveryMinimum;
 
-  // Check postcode via API — only when format is a valid 4-digit Australian postcode
+  // Check postcode (+ suburb if known) via API
   useEffect(() => {
     if (orderType !== "Delivery" || !watchedPostcode || !/^\d{4}$/.test(watchedPostcode)) {
       setPostcodeStatus("idle");
       return;
     }
-    if (watchedPostcode === postcodeChecked) return;
+    const checkKey = `${watchedPostcode}:${deliverySuburb}`;
+    if (checkKey === suburbCheckedKey) return;
     const timer = setTimeout(async () => {
       setPostcodeStatus("checking");
       try {
-        const res = await fetch(`/api/delivery-zones/check/${encodeURIComponent(watchedPostcode)}`);
+        const url = deliverySuburb
+          ? `/api/delivery-zones/check/${encodeURIComponent(watchedPostcode)}?suburb=${encodeURIComponent(deliverySuburb)}`
+          : `/api/delivery-zones/check/${encodeURIComponent(watchedPostcode)}`;
+        const res = await fetch(url);
         const data = await res.json();
         if (data.available) {
           setDeliveryFee(data.fee);
@@ -84,16 +89,18 @@ export default function Checkout() {
           setPostcodeStatus("invalid");
         }
         setPostcodeChecked(watchedPostcode);
+        setSuburbCheckedKey(checkKey);
       } catch {
         setPostcodeStatus("idle");
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [watchedPostcode, orderType]);
+  }, [watchedPostcode, deliverySuburb, orderType]);
 
   useEffect(() => {
     setPostcodeStatus("idle");
     setPostcodeChecked("");
+    setSuburbCheckedKey("");
     if (orderType === "Pickup") setDeliveryFee(0);
   }, [orderType]);
 

@@ -52,17 +52,34 @@ export async function getDeliveryZones() {
     return {
       id: r.id,
       postcode: (f["Postcode"] || "").toString().toUpperCase().replace(/\s+/g, ""),
+      name: (f["Name"] || "").toString().trim(),
       deliveryFee: f["Delivery Fee"] || 0,
       notes: f["Notes"] || null,
     };
   });
 }
 
-export async function getDeliveryFeeForPostcode(postcode: string): Promise<number | null> {
-  const clean = postcode.toUpperCase().replace(/\s+/g, "");
+export async function getDeliveryFeeForPostcode(postcode: string, suburb?: string): Promise<number | null> {
+  const cleanPostcode = postcode.toUpperCase().replace(/\s+/g, "");
+  const cleanSuburb = (suburb || "").trim().toLowerCase();
   const zones = await getDeliveryZones();
-  const match = zones.find((z) => z.postcode === clean);
-  return match ? match.deliveryFee : null;
+  const postcodeZones = zones.filter((z) => z.postcode === cleanPostcode);
+  if (postcodeZones.length === 0) return null;
+
+  // If suburb is known, try an exact match first
+  if (cleanSuburb) {
+    const suburbMatch = postcodeZones.find((z) => z.name.toLowerCase() === cleanSuburb);
+    if (suburbMatch) return suburbMatch.deliveryFee;
+
+    // Suburb known but no zone covers it — not deliverable
+    return null;
+  }
+
+  // No suburb yet (address not typed) — confirm the postcode is serviced at all.
+  // Use a postcode-wide zone (no Name) if one exists, otherwise the lowest fee as a placeholder.
+  const fallback = postcodeZones.find((z) => !z.name);
+  if (fallback) return fallback.deliveryFee;
+  return Math.min(...postcodeZones.map((z) => z.deliveryFee));
 }
 
 // ─── MENU ITEMS ───────────────────────────────────────────────────────────────

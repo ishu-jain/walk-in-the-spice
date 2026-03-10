@@ -46,7 +46,8 @@ export async function registerRoutes(
   app.get(api.deliveryZones.checkPostcode.path, async (req, res) => {
     try {
       const postcode = Array.isArray(req.params.postcode) ? req.params.postcode[0] : req.params.postcode;
-      const fee = await storage.getDeliveryFeeForPostcode(postcode);
+      const suburb = typeof req.query.suburb === "string" ? req.query.suburb : undefined;
+      const fee = await storage.getDeliveryFeeForPostcode(postcode, suburb);
       if (fee === null) {
         return res.json({ available: false, fee: null });
       }
