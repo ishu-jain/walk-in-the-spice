@@ -463,7 +463,7 @@ export default function Home() {
                           {ci.quantity}× {ci.menuItem.menuItemName}
                           {ci.sideChoice && (
                             <span className="ml-1.5 text-xs text-primary/70 font-medium">
-                              ({ci.sideChoice === "Rotis" ? "4 Rotis 🫓" : "2× Rice 🍚"})
+                              ({ci.sideChoice === "Rotis" ? "Rotis 🫓" : "Rice 🍚"})
                             </span>
                           )}
                         </span>
@@ -510,7 +510,7 @@ export default function Home() {
               className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
             >
               <span className="text-3xl">🫓</span>
-              <span className="font-semibold text-sm leading-tight">4 Rotis</span>
+              <span className="font-semibold text-sm leading-tight">Rotis</span>
             </button>
             <button
               data-testid="button-side-choice-rice"
@@ -523,7 +523,7 @@ export default function Home() {
               className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
             >
               <span className="text-3xl">🍚</span>
-              <span className="font-semibold text-sm leading-tight">2× Rice</span>
+              <span className="font-semibold text-sm leading-tight">Rice</span>
             </button>
           </div>
         </DialogContent>
