@@ -165,6 +165,7 @@ export async function registerRoutes(
 
   // Order status by Stripe session ID (public — used by success page)
   app.get("/api/order/by-session/:sessionId", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     try {
       const { sessionId } = req.params;
 
