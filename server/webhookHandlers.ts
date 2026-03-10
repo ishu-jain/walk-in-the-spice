@@ -54,6 +54,7 @@ async function handleCheckoutComplete(session: any): Promise<void> {
     orderType: meta.order_type as "Delivery" | "Pickup",
     deliveryPostcode: meta.delivery_postcode || undefined,
     deliveryAddress: meta.delivery_address || undefined,
+    deliverySuburb: meta.delivery_suburb || undefined,
     deliveryFee: parseFloat(meta.delivery_fee || "0"),
     spiceLevel: meta.spice_level || undefined,
     notes: meta.notes || undefined,

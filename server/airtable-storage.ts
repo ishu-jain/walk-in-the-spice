@@ -521,6 +521,7 @@ export interface CreateOrderInput {
   orderType: "Delivery" | "Pickup";
   deliveryPostcode?: string;
   deliveryAddress?: string;
+  deliverySuburb?: string;
   deliveryFee: number;
   spiceLevel?: string;
   notes?: string;
@@ -552,6 +553,17 @@ export async function createOrder(input: CreateOrderInput) {
   let customer = await findCustomerByPhone(input.customer.mobileRaw);
   if (!customer) {
     customer = await createCustomer(input.customer);
+  }
+
+  // 1b. For delivery orders, update customer with latest address details
+  if (input.orderType === "Delivery" && (input.deliveryAddress || input.deliveryPostcode || input.deliverySuburb)) {
+    const customerUpdateFields: any = {};
+    if (input.deliveryAddress) customerUpdateFields["Delivery Address"] = input.deliveryAddress;
+    if (input.deliveryPostcode) customerUpdateFields["Postcode"] = Number(input.deliveryPostcode);
+    if (input.deliverySuburb) customerUpdateFields["Suburb"] = input.deliverySuburb;
+    await base()(T.CUSTOMERS).update(customer.id, customerUpdateFields).catch((err: any) => {
+      console.error("Failed to update customer delivery fields:", err?.message);
+    });
   }
 
   // 2. Create the order record

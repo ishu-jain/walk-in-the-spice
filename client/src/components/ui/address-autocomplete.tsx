@@ -36,6 +36,7 @@ interface AddressAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   onPostcodeFound?: (postcode: string) => void;
+  onSuburbFound?: (suburb: string) => void;
   placeholder?: string;
   className?: string;
   "data-testid"?: string;
@@ -45,6 +46,7 @@ export function AddressAutocomplete({
   value,
   onChange,
   onPostcodeFound,
+  onSuburbFound,
   placeholder = "123 High Street, Unit 2",
   className,
   "data-testid": testId,
@@ -83,6 +85,13 @@ export function AddressAutocomplete({
           c.types.includes("postal_code")
         );
         if (postcodeComp) onPostcodeFound(postcodeComp.long_name);
+      }
+
+      if (onSuburbFound) {
+        const suburbComp = place.address_components.find((c) =>
+          c.types.includes("locality") || c.types.includes("sublocality_level_1")
+        );
+        if (suburbComp) onSuburbFound(suburbComp.long_name);
       }
     });
 

@@ -118,7 +118,7 @@ export async function registerRoutes(
   // Create Stripe Checkout Session
   app.post("/api/checkout/session", async (req, res) => {
     try {
-      const { customer, orderForDate, orderType, deliveryPostcode, deliveryAddress, deliveryFee, spiceLevel, notes, items } = req.body;
+      const { customer, orderForDate, orderType, deliveryPostcode, deliveryAddress, deliverySuburb, deliveryFee, spiceLevel, notes, items } = req.body;
 
       if (!items?.length) return res.status(400).json({ message: "No items in order" });
 
@@ -147,6 +147,7 @@ export async function registerRoutes(
           order_type: orderType,
           delivery_postcode: deliveryPostcode || "",
           delivery_address: deliveryAddress || "",
+          delivery_suburb: deliverySuburb || "",
           delivery_fee: String(deliveryFee || 0),
           spice_level: spiceLevel || "",
           notes: notes || "",

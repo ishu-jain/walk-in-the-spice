@@ -52,6 +52,7 @@ export default function Checkout() {
 
   const [postcodeStatus, setPostcodeStatus] = useState<"idle" | "checking" | "valid" | "invalid">("idle");
   const [postcodeChecked, setPostcodeChecked] = useState("");
+  const [deliverySuburb, setDeliverySuburb] = useState("");
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -124,6 +125,7 @@ export default function Checkout() {
         orderType,
         deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
         deliveryAddress: orderType === "Delivery" ? data.address : undefined,
+        deliverySuburb: orderType === "Delivery" ? deliverySuburb : undefined,
         deliveryFee: orderType === "Delivery" ? deliveryFee : 0,
         spiceLevel: data.spiceLevel,
         notes: data.notes || undefined,
@@ -276,6 +278,7 @@ export default function Checkout() {
                               onPostcodeFound={(pc) => {
                                 form.setValue("postcode", pc, { shouldValidate: true, shouldDirty: true });
                               }}
+                              onSuburbFound={(suburb) => setDeliverySuburb(suburb)}
                             />
                           </FormControl>
                           <p className="text-xs text-muted-foreground">Start typing to search your address</p>
