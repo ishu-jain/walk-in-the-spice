@@ -18,11 +18,11 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const { addItem, items, updateQuantity, selectedDate, setSelectedDate, orderType, setOrderType, getSubtotal, getTotal } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
-  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [pendingSideChoiceItem, setPendingSideChoiceItem] = useState<DailyMenuItem | null>(null);
 
   function toggleCategory(cat: string) {
-    setCollapsedCategories((prev) => {
+    setExpandedCategories((prev) => {
       const next = new Set(prev);
       if (next.has(cat)) next.delete(cat);
       else next.add(cat);
@@ -254,7 +254,7 @@ export default function Home() {
           ) : (
             <div className="space-y-8">
               {categoryGroups.map(([category, catItems]) => {
-                const isCollapsed = collapsedCategories.has(category);
+                const isCollapsed = !expandedCategories.has(category);
                 return (
                   <div key={category}>
                     <button
