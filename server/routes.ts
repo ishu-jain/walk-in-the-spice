@@ -165,7 +165,11 @@ export async function registerRoutes(
 
   // Order status by Stripe session ID (public — used by success page)
   app.get("/api/order/by-session/:sessionId", async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
+    // Prevent 304 responses — browser caches the first null orderNumber response
+    // and keeps re-using it. Strip conditional headers so Express always sends 200.
+    delete req.headers["if-none-match"];
+    delete req.headers["if-modified-since"];
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const { sessionId } = req.params;
 
