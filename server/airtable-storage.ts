@@ -10,7 +10,14 @@ const T = {
   DAILY_MENU: "tblPJUY56d49dHQQn",
   ORDERS: "tblzjHHiYF4tnuOb4",
   ORDER_ITEMS: "tbl9tUGXF13CyOHWS",
+  CURRY_SELECTIONS: "Curry Selections",
 };
+
+function parseCurryOptions(val: unknown): string[] | null {
+  if (typeof val !== "string" || !val.trim()) return null;
+  const opts = val.split(",").map((s) => s.trim()).filter(Boolean);
+  return opts.length > 0 ? opts : null;
+}
 
 function getBase() {
   if (!process.env.AIRTABLE_API_TOKEN) throw new Error("AIRTABLE_API_TOKEN not set");
@@ -96,6 +103,9 @@ export async function getMenuItems() {
       isRegular: f["Regular"] === true,
       category: (f["Category"] as string) || null,
       hasSideChoice: f["Has Side Choice"] === true,
+      curryOptions: parseCurryOptions(f["Curry Options"]),
+      curryChoiceCount: (f["Curry Choice Count"] as number) || null,
+      curryServingSize: (f["Curry Serving Size"] as number) || 1,
     };
   });
 }
@@ -205,6 +215,9 @@ export async function getDailyMenu(date?: string) {
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
       hasSideChoice: menuItemFields["Has Side Choice"] === true,
+      curryOptions: parseCurryOptions(menuItemFields["Curry Options"]),
+      curryChoiceCount: (menuItemFields["Curry Choice Count"] as number) || null,
+      curryServingSize: (menuItemFields["Curry Serving Size"] as number) || 1,
     };
   });
 
@@ -230,6 +243,9 @@ export async function getDailyMenu(date?: string) {
           dealQty: null,
           dealPrice: null,
           hasSideChoice: ri.hasSideChoice,
+          curryOptions: ri.curryOptions,
+          curryChoiceCount: ri.curryChoiceCount,
+          curryServingSize: ri.curryServingSize,
         });
       }
     }
@@ -277,6 +293,9 @@ export async function getAllDailyMenuEntries() {
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
       hasSideChoice: menuItemFields["Has Side Choice"] === true,
+      curryOptions: parseCurryOptions(menuItemFields["Curry Options"]),
+      curryChoiceCount: (menuItemFields["Curry Choice Count"] as number) || null,
+      curryServingSize: (menuItemFields["Curry Serving Size"] as number) || 1,
     };
   });
 }
@@ -317,6 +336,9 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
       dealQty: (f["Deal Qty"] as number) || null,
       dealPrice: (f["Deal Price"] as number) || null,
       hasSideChoice: menuItemFields["Has Side Choice"] === true,
+      curryOptions: parseCurryOptions(menuItemFields["Curry Options"]),
+      curryChoiceCount: (menuItemFields["Curry Choice Count"] as number) || null,
+      curryServingSize: (menuItemFields["Curry Serving Size"] as number) || 1,
     };
   });
 
@@ -347,6 +369,9 @@ export async function getDailyMenuForWeek(startDate: string, endDate: string) {
             dealQty: null,
             dealPrice: null,
             hasSideChoice: ri.hasSideChoice,
+            curryOptions: ri.curryOptions,
+            curryChoiceCount: ri.curryChoiceCount,
+            curryServingSize: ri.curryServingSize,
           });
         }
       }
@@ -548,7 +573,7 @@ export interface CreateOrderInput {
   deliveryFee: number;
   spiceLevel?: string;
   notes?: string;
-  items: { menuItemRecordId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string; sideChoice?: "Rotis" | "Rice" }[];
+  items: { menuItemRecordId?: string; menuItemName: string; quantity: number; priceEach: number; specialInstructions?: string; sideChoice?: "Rotis" | "Rice"; curryChoices?: string[]; curryServingSize?: number }[];
   stripePaymentIntentId?: string;
   stripeCheckoutSessionId?: string;
 }
@@ -684,7 +709,28 @@ export async function createOrder(input: CreateOrderInput) {
     );
   }
 
-  // 5. Return the full order
+  // 5. Create Curry Selections for kitchen counting
+  const curryRecordsToCreate: { fields: any }[] = [];
+  for (const item of input.items) {
+    if (!item.curryChoices?.length) continue;
+    const servingSize = item.curryServingSize ?? 1;
+    for (const curryName of item.curryChoices) {
+      curryRecordsToCreate.push({
+        fields: {
+          "Order": [orderRecord.id],
+          "Curry Name": curryName,
+          "Quantity": servingSize * item.quantity,
+        } as any,
+      });
+    }
+  }
+  if (curryRecordsToCreate.length > 0) {
+    await base()(T.CURRY_SELECTIONS).create(curryRecordsToCreate).catch((err: any) => {
+      console.error("Failed to create Curry Selections:", err?.message);
+    });
+  }
+
+  // 6. Return the full order
   return getOrder(orderRecord.id);
 }
 

@@ -142,6 +142,12 @@ export default function Checkout() {
           quantity: item.quantity,
           priceEach: item.menuItem.priceToday,
           sideChoice: item.sideChoice,
+          // Fixed curries (no customer choice) are auto-included; chosen curries come from cart
+          curryChoices: item.curryChoices ||
+            (item.menuItem.curryOptions && !item.menuItem.curryChoiceCount
+              ? item.menuItem.curryOptions
+              : undefined),
+          curryServingSize: item.menuItem.curryServingSize ?? 1,
         })),
       },
       {
@@ -339,15 +345,31 @@ export default function Checkout() {
             <div className="bg-card border border-border/50 rounded-3xl p-6 md:p-8 shadow-xl sticky top-24">
               <h2 className="text-xl font-display font-bold mb-6">Order Summary</h2>
               <div className="space-y-3 mb-6">
-                {items.map((item) => (
-                  <div key={item.menuItem.id} className="flex justify-between">
-                    <div className="flex gap-2">
-                      <span className="text-muted-foreground">{item.quantity}×</span>
-                      <span className="font-medium">{item.menuItem.menuItemName}</span>
+                {items.map((item) => {
+                  const displayCurries = item.curryChoices ||
+                    (item.menuItem.curryOptions && !item.menuItem.curryChoiceCount
+                      ? item.menuItem.curryOptions
+                      : null);
+                  return (
+                    <div key={item.menuItem.id} className="flex justify-between items-start gap-2">
+                      <div className="flex gap-2">
+                        <span className="text-muted-foreground shrink-0">{item.quantity}×</span>
+                        <div>
+                          <span className="font-medium">{item.menuItem.menuItemName}</span>
+                          {item.sideChoice && (
+                            <span className="ml-1.5 text-xs text-primary/70 font-medium">
+                              ({item.sideChoice === "Rotis" ? "Rotis 🫓" : "Rice 🍚"})
+                            </span>
+                          )}
+                          {displayCurries && (
+                            <p className="text-xs text-muted-foreground mt-0.5">{displayCurries.join(", ")}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="font-medium shrink-0">${(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
                     </div>
-                    <span className="font-medium">${(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <Separator className="my-4" />
               <div className="space-y-2 text-sm">

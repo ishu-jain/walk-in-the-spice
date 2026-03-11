@@ -20,6 +20,9 @@ export default function Home() {
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [pendingSideChoiceItem, setPendingSideChoiceItem] = useState<DailyMenuItem | null>(null);
+  const [pendingCurryItem, setPendingCurryItem] = useState<DailyMenuItem | null>(null);
+  const [selectedCurries, setSelectedCurries] = useState<string[]>([]);
+  const [pendingCurryChoices, setPendingCurryChoices] = useState<string[] | undefined>(undefined);
 
   function toggleCategory(cat: string) {
     setExpandedCategories((prev) => {
@@ -381,7 +384,20 @@ export default function Home() {
                                       data-testid={`button-add-${item.id}`}
                                       className="w-full rounded-xl h-11 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
                                       onClick={() => {
-                                        if (item.hasSideChoice) {
+                                        if (item.curryChoiceCount && item.curryChoiceCount > 0) {
+                                          // Show curry picker; side choice dialog follows if needed
+                                          setPendingCurryItem(item);
+                                          setSelectedCurries([]);
+                                        } else if (item.curryOptions?.length) {
+                                          // Fixed curries — auto-include all, no dialog needed
+                                          const autoCurries = item.curryOptions;
+                                          if (item.hasSideChoice) {
+                                            setPendingCurryChoices(autoCurries);
+                                            setPendingSideChoiceItem(item);
+                                          } else {
+                                            addItem(item, undefined, autoCurries);
+                                          }
+                                        } else if (item.hasSideChoice) {
                                           setPendingSideChoiceItem(item);
                                         } else {
                                           addItem(item);
@@ -456,18 +472,23 @@ export default function Home() {
                 {/* Order summary + button */}
                 <div>
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Order Summary</p>
-                  <div className="space-y-1.5 text-sm mb-4">
+                  <div className="space-y-2 text-sm mb-4">
                     {items.map((ci) => (
-                      <div key={ci.menuItem.id} className="flex justify-between text-muted-foreground">
-                        <span>
-                          {ci.quantity}× {ci.menuItem.menuItemName}
-                          {ci.sideChoice && (
-                            <span className="ml-1.5 text-xs text-primary/70 font-medium">
-                              ({ci.sideChoice === "Rotis" ? "Rotis 🫓" : "Rice 🍚"})
-                            </span>
+                      <div key={ci.menuItem.id} className="flex justify-between items-start gap-2 text-muted-foreground">
+                        <div>
+                          <span>
+                            {ci.quantity}× {ci.menuItem.menuItemName}
+                            {ci.sideChoice && (
+                              <span className="ml-1.5 text-xs text-primary/70 font-medium">
+                                ({ci.sideChoice === "Rotis" ? "Rotis 🫓" : "Rice 🍚"})
+                              </span>
+                            )}
+                          </span>
+                          {ci.curryChoices && ci.curryChoices.length > 0 && (
+                            <p className="text-xs text-muted-foreground/80 mt-0.5">{ci.curryChoices.join(", ")}</p>
                           )}
-                        </span>
-                        <span>${(Number(ci.menuItem.priceToday) * ci.quantity).toFixed(2)}</span>
+                        </div>
+                        <span className="shrink-0">${(Number(ci.menuItem.priceToday) * ci.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -490,6 +511,72 @@ export default function Home() {
           )}
         </div>
       </section>
+      {/* Curry Picker Dialog */}
+      <Dialog
+        open={!!pendingCurryItem}
+        onOpenChange={(open) => {
+          if (!open) { setPendingCurryItem(null); setSelectedCurries([]); }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">
+              Choose {pendingCurryItem?.curryChoiceCount} {pendingCurryItem?.curryChoiceCount === 1 ? "Curry" : "Curries"}
+            </DialogTitle>
+            <DialogDescription>
+              {pendingCurryItem?.menuItemName} — pick {pendingCurryItem?.curryChoiceCount} to go with your meal.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {pendingCurryItem?.curryOptions?.map((curry) => {
+              const chosen = selectedCurries.includes(curry);
+              return (
+                <button
+                  key={curry}
+                  data-testid={`button-curry-option-${curry.replace(/\s+/g, "-").toLowerCase()}`}
+                  onClick={() => {
+                    setSelectedCurries((prev) => {
+                      if (prev.includes(curry)) return prev.filter((c) => c !== curry);
+                      if (prev.length >= (pendingCurryItem?.curryChoiceCount ?? 1)) return prev;
+                      return [...prev, curry];
+                    });
+                  }}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${
+                    chosen
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card hover:border-primary/50"
+                  }`}
+                >
+                  {curry}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {selectedCurries.length} / {pendingCurryItem?.curryChoiceCount} selected
+          </p>
+          <Button
+            data-testid="button-curry-confirm"
+            className="w-full mt-4"
+            disabled={selectedCurries.length !== (pendingCurryItem?.curryChoiceCount ?? 0)}
+            onClick={() => {
+              if (!pendingCurryItem) return;
+              const choices = [...selectedCurries];
+              if (pendingCurryItem.hasSideChoice) {
+                setPendingCurryChoices(choices);
+                setPendingSideChoiceItem(pendingCurryItem);
+              } else {
+                addItem(pendingCurryItem, undefined, choices);
+              }
+              setPendingCurryItem(null);
+              setSelectedCurries([]);
+            }}
+          >
+            Confirm
+          </Button>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!pendingSideChoiceItem} onOpenChange={(open) => { if (!open) setPendingSideChoiceItem(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -503,8 +590,9 @@ export default function Home() {
               data-testid="button-side-choice-rotis"
               onClick={() => {
                 if (pendingSideChoiceItem) {
-                  addItem(pendingSideChoiceItem, "Rotis");
+                  addItem(pendingSideChoiceItem, "Rotis", pendingCurryChoices);
                   setPendingSideChoiceItem(null);
+                  setPendingCurryChoices(undefined);
                 }
               }}
               className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
@@ -516,8 +604,9 @@ export default function Home() {
               data-testid="button-side-choice-rice"
               onClick={() => {
                 if (pendingSideChoiceItem) {
-                  addItem(pendingSideChoiceItem, "Rice");
+                  addItem(pendingSideChoiceItem, "Rice", pendingCurryChoices);
                   setPendingSideChoiceItem(null);
+                  setPendingCurryChoices(undefined);
                 }
               }}
               className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"

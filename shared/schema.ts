@@ -45,6 +45,9 @@ export interface DailyMenuItem {
   dealQty: number | null;
   dealPrice: number | null;
   hasSideChoice: boolean;
+  curryOptions: string[] | null;
+  curryChoiceCount: number | null;
+  curryServingSize: number;
 }
 
 export interface Customer {

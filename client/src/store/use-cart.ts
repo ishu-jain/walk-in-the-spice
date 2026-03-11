@@ -6,6 +6,7 @@ export interface CartItem {
   menuItem: DailyMenuItem;
   quantity: number;
   sideChoice?: "Rotis" | "Rice";
+  curryChoices?: string[];
 }
 
 interface CartStore {
@@ -18,7 +19,7 @@ interface CartStore {
   setOrderType: (type: 'Pickup' | 'Delivery') => void;
   setDeliveryFee: (fee: number) => void;
   setSelectedDate: (date: string) => void;
-  addItem: (item: DailyMenuItem, sideChoice?: "Rotis" | "Rice") => void;
+  addItem: (item: DailyMenuItem, sideChoice?: "Rotis" | "Rice", curryChoices?: string[]) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -42,12 +43,11 @@ export const useCart = create<CartStore>()(
       setSelectedDate: (date) => {
         const current = get().selectedDate;
         if (current !== date) {
-          // Switching date clears the cart
           set({ selectedDate: date, items: [], deliveryFee: 0 });
         }
       },
 
-      addItem: (item, sideChoice) => {
+      addItem: (item, sideChoice, curryChoices) => {
         set((state) => {
           const existing = state.items.find((i) => i.menuItem.id === item.id);
           if (existing) {
@@ -57,7 +57,7 @@ export const useCart = create<CartStore>()(
               ),
             };
           }
-          return { items: [...state.items, { menuItem: item, quantity: 1, sideChoice }] };
+          return { items: [...state.items, { menuItem: item, quantity: 1, sideChoice, curryChoices }] };
         });
       },
 
