@@ -63,7 +63,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                         {items.map((item) => (
                           <div key={item.menuItem.id} className="flex gap-4 group">
                             <div className="flex-1 space-y-1">
-                              <h4 className="font-semibold text-foreground">{item.menuItem.menuItemName}</h4>
+                              <p className="font-semibold text-foreground">{item.menuItem.menuItemName}</p>
                               <p className="text-primary font-medium">${Number(item.menuItem.priceToday).toFixed(2)}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
