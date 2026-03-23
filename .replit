@@ -49,3 +49,7 @@ integrations = ["stripe:2.0.0"]
 [userenv]
 
 [userenv.shared]
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
