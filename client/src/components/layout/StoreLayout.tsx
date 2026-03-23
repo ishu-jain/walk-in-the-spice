@@ -173,11 +173,17 @@ export function StoreLayout({ children }: { children: ReactNode }) {
       <footer className="border-t border-border/50 bg-card py-10 mt-8">
         <div className="container mx-auto px-4 max-w-7xl text-center">
           <img src={logoSrc} alt="Walk In The Spice" className="h-14 w-auto mx-auto mb-5 opacity-80" />
-          <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="flex items-center justify-center gap-3 mb-5">
             <div className="h-px w-8 bg-border" />
             <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-medium">Homemade · Fresh Daily</span>
             <div className="h-px w-8 bg-border" />
           </div>
+          <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mb-6" aria-label="Footer navigation">
+            <Link href="/menu" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-menu">Weekly Menu</Link>
+            <Link href="/about" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-about">About</Link>
+            <Link href="/contact" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-contact">Contact</Link>
+            <Link href="/terms" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-terms">Terms &amp; Conditions</Link>
+          </nav>
           <p className="text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
         </div>
       </footer>

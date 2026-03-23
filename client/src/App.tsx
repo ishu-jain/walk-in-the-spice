@@ -9,6 +9,10 @@ import Home from "./pages/store/Home";
 import Checkout from "./pages/store/Checkout";
 import OrderSuccess from "./pages/store/OrderSuccess";
 import OrderConfirmation from "./pages/store/OrderConfirmation";
+import About from "./pages/store/About";
+import Contact from "./pages/store/Contact";
+import Terms from "./pages/store/Terms";
+import WeeklyMenu from "./pages/store/WeeklyMenu";
 
 function Router() {
   return (
@@ -17,6 +21,10 @@ function Router() {
       <Route path="/checkout" component={Checkout} />
       <Route path="/order/success" component={OrderSuccess} />
       <Route path="/order/:id" component={OrderConfirmation} />
+      <Route path="/about" component={About} />
+      <Route path="/contact" component={Contact} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/menu" component={WeeklyMenu} />
       <Route component={NotFound} />
     </Switch>
   );
