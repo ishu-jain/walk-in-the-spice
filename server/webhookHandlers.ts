@@ -46,7 +46,8 @@ async function handleCheckoutComplete(session: any): Promise<void> {
 
   await storage.createOrder({
     customer: {
-      name: meta.customer_name || "Guest",
+      firstName: meta.customer_first_name || meta.customer_name || "Guest",
+      lastName: meta.customer_last_name || "",
       mobileRaw: meta.customer_phone || "",
       email: meta.customer_email || undefined,
     },

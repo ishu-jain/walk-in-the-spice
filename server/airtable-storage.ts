@@ -470,17 +470,20 @@ export async function findCustomerByPhone(phone: string) {
   return { id: records[0].id, name: f["Customer Name"] || "", mobileRaw: f["Mobile Raw"] || "", email: f["Email"] || null };
 }
 
-export async function createCustomer(data: { name: string; mobileRaw: string; email?: string }) {
+export async function createCustomer(data: { firstName: string; lastName: string; mobileRaw: string; email?: string }) {
+  const fullName = `${data.firstName} ${data.lastName}`.trim();
   const [record] = await base()(T.CUSTOMERS).create([{
     fields: {
-      "Customer Name": data.name,
+      "First Name": data.firstName,
+      "Last Name": data.lastName,
+      "Customer Name": fullName,
       "Mobile Raw": data.mobileRaw,
       "Mobile Normalized": normalizePhone(data.mobileRaw),
       ...(data.email ? { "Email": data.email } : {}),
     } as any,
   }]);
   const f = record.fields as any;
-  return { id: record.id, name: f["Customer Name"] || "", mobileRaw: f["Mobile Raw"] || "", email: f["Email"] || null };
+  return { id: record.id, name: f["Customer Name"] || fullName, mobileRaw: f["Mobile Raw"] || "", email: f["Email"] || null };
 }
 
 // ─── ORDERS ───────────────────────────────────────────────────────────────────
@@ -564,7 +567,7 @@ export async function getOrder(id: string) {
 }
 
 export interface CreateOrderInput {
-  customer: { name: string; mobileRaw: string; email?: string };
+  customer: { firstName: string; lastName: string; mobileRaw: string; email?: string };
   orderForDate: string;
   orderType: "Delivery" | "Pickup";
   deliveryPostcode?: string;

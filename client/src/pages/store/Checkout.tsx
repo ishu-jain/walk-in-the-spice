@@ -24,7 +24,8 @@ const SPICE_LEVELS = [
 ] as const;
 
 const checkoutSchema = z.object({
-  name: z.string().min(2, "Name is required"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Please enter a valid email address").min(1, "Email is required"),
   phone: z.string().refine((val) => {
     let cleaned = val.trim().replace(/[^\d+]/g, "");
@@ -57,7 +58,7 @@ export default function Checkout() {
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { name: "", email: "", phone: "", spiceLevel: undefined, address: "", postcode: "", notes: "" },
+    defaultValues: { firstName: "", lastName: "", email: "", phone: "", spiceLevel: undefined, address: "", postcode: "", notes: "" },
   });
 
   const watchedPostcode = form.watch("postcode");
@@ -127,7 +128,7 @@ export default function Checkout() {
 
     createCheckoutSession.mutate(
       {
-        customer: { name: data.name, mobileRaw: data.phone, email: data.email || undefined },
+        customer: { firstName: data.firstName, lastName: data.lastName, mobileRaw: data.phone, email: data.email || undefined },
         orderForDate,
         orderType,
         deliveryPostcode: orderType === "Delivery" ? data.postcode : undefined,
@@ -256,21 +257,28 @@ export default function Checkout() {
                 <h2 className="text-xl font-display font-bold mb-6">Your Details</h2>
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="name" render={({ field }) => (
+                    <FormField control={form.control} name="firstName" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Full Name *</FormLabel>
-                        <FormControl><Input data-testid="input-name" placeholder="Jane Doe" className="rounded-xl h-12" {...field} /></FormControl>
+                        <FormLabel>First Name *</FormLabel>
+                        <FormControl><Input data-testid="input-first-name" placeholder="Jane" className="rounded-xl h-12" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
-                    <FormField control={form.control} name="phone" render={({ field }) => (
+                    <FormField control={form.control} name="lastName" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Mobile Number *</FormLabel>
-                        <FormControl><Input data-testid="input-phone" type="tel" inputMode="tel" placeholder="0412 345 678" className="rounded-xl h-12" {...field} /></FormControl>
+                        <FormLabel>Last Name *</FormLabel>
+                        <FormControl><Input data-testid="input-last-name" placeholder="Doe" className="rounded-xl h-12" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
                   </div>
+                  <FormField control={form.control} name="phone" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mobile Number *</FormLabel>
+                      <FormControl><Input data-testid="input-phone" type="tel" inputMode="tel" placeholder="0412 345 678" className="rounded-xl h-12" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Email *</FormLabel>

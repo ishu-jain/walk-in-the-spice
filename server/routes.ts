@@ -142,7 +142,8 @@ export async function registerRoutes(
         cancel_url: `${baseUrl}/checkout`,
         customer_email: customer.email || undefined,
         metadata: {
-          customer_name: customer.name,
+          customer_first_name: customer.firstName,
+          customer_last_name: customer.lastName,
           customer_phone: customer.mobileRaw,
           customer_email: customer.email || "",
           order_for_date: orderForDate,
