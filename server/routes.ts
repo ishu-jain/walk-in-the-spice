@@ -124,7 +124,8 @@ export async function registerRoutes(
       if (!items?.length) return res.status(400).json({ message: "No items in order" });
 
       const stripe = await getUncachableStripeClient();
-      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(",")[0] || req.get("host")}`;
+      const host = req.get("x-forwarded-host") || req.get("host") || process.env.REPLIT_DOMAINS?.split(",")[0];
+      const baseUrl = `https://${host}`;
 
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
