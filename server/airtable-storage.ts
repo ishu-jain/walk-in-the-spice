@@ -712,25 +712,36 @@ export async function createOrder(input: CreateOrderInput) {
     );
   }
 
-  // 5. Create Curry Selections for kitchen counting
-  const curryRecordsToCreate: { fields: any }[] = [];
+  // 5. Upsert Curry Selections — one record per curry per day for kitchen summary
+  const curryTotals = new Map<string, number>();
   for (const item of input.items) {
     if (!item.curryChoices?.length) continue;
     const servingSize = item.curryServingSize ?? 1;
     for (const curryName of item.curryChoices) {
-      curryRecordsToCreate.push({
-        fields: {
-          "Order": [orderRecord.id],
-          "Curry Name": curryName,
-          "Quantity": servingSize * item.quantity,
-        } as any,
-      });
+      curryTotals.set(curryName, (curryTotals.get(curryName) ?? 0) + servingSize * item.quantity);
     }
   }
-  if (curryRecordsToCreate.length > 0) {
-    await base()(T.CURRY_SELECTIONS).create(curryRecordsToCreate).catch((err: any) => {
-      console.error("Failed to create Curry Selections:", err?.message);
-    });
+  for (const [curryName, qty] of curryTotals) {
+    try {
+      const existing = await base()(T.CURRY_SELECTIONS).select({
+        filterByFormula: `AND({Curry Name} = '${curryName.replace(/'/g, "\\'")}', {Order Date} = '${input.orderForDate}')`,
+        maxRecords: 1,
+      }).firstPage();
+      if (existing.length > 0) {
+        const currentQty = (existing[0].fields as any)["Quantity"] || 0;
+        await base()(T.CURRY_SELECTIONS).update(existing[0].id, { "Quantity": currentQty + qty } as any);
+      } else {
+        await base()(T.CURRY_SELECTIONS).create([{
+          fields: {
+            "Curry Name": curryName,
+            "Quantity": qty,
+            "Order Date": input.orderForDate,
+          } as any,
+        }]);
+      }
+    } catch (err: any) {
+      console.error(`Failed to upsert Curry Selection for ${curryName}:`, err?.message);
+    }
   }
 
   // 6. Return the full order
