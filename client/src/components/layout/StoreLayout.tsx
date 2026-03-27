@@ -183,6 +183,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
             <Link href="/about" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-about">About</Link>
             <Link href="/contact" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-contact">Contact</Link>
             <Link href="/terms" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-terms">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="footer-link-privacy">Privacy Policy</Link>
           </nav>
           <p className="text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Walk In The Spice. All rights reserved.</p>
         </div>

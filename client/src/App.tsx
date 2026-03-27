@@ -12,6 +12,7 @@ import OrderConfirmation from "./pages/store/OrderConfirmation";
 import About from "./pages/store/About";
 import Contact from "./pages/store/Contact";
 import Terms from "./pages/store/Terms";
+import Privacy from "./pages/store/Privacy";
 import WeeklyMenu from "./pages/store/WeeklyMenu";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/about" component={About} />
       <Route path="/contact" component={Contact} />
       <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
       <Route path="/menu" component={WeeklyMenu} />
       <Route component={NotFound} />
     </Switch>
