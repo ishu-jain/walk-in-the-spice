@@ -127,13 +127,15 @@ export async function registerRoutes(
       const host = req.get("x-forwarded-host") || req.get("host") || process.env.REPLIT_DOMAINS?.split(",")[0];
       const baseUrl = `https://${host}`;
 
+      console.log("[Stripe] line items:", JSON.stringify(items.map((i: any) => ({ name: i.menuItemName, qty: i.quantity, price: i.priceEach }))));
+
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
         line_items: items.map((item: any) => ({
           price_data: {
             currency: "aud",
             unit_amount: Math.round(Number(item.priceEach) * 100),
-            product_data: { name: item.menuItemName },
+            product_data: { name: item.menuItemName || item.name || "Menu Item" },
           },
           quantity: item.quantity,
         })),
