@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "wouter";
 import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CalendarDays, Clock, Truck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/store/use-cart";
+import { useCart, effectiveLineTotal, effectiveUnitPrice } from "@/store/use-cart";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -64,7 +64,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
                           <div key={item.menuItem.id} className="flex gap-4 group">
                             <div className="flex-1 space-y-1">
                               <p className="font-semibold text-foreground">{item.menuItem.menuItemName}</p>
-                              <p className="text-primary font-medium">${Number(item.menuItem.priceToday).toFixed(2)}</p>
+                              <p className="text-primary font-medium">${effectiveUnitPrice(item).toFixed(2)} × {item.quantity}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
                               <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">

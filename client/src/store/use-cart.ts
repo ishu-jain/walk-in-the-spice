@@ -9,6 +9,20 @@ export interface CartItem {
   curryChoices?: string[];
 }
 
+export function effectiveLineTotal(item: CartItem): number {
+  const { priceToday, dealQty, dealPrice } = item.menuItem;
+  if (dealQty && dealPrice && item.quantity >= dealQty) {
+    const deals = Math.floor(item.quantity / dealQty);
+    const remainder = item.quantity % dealQty;
+    return deals * Number(dealPrice) + remainder * Number(priceToday);
+  }
+  return Number(priceToday) * item.quantity;
+}
+
+export function effectiveUnitPrice(item: CartItem): number {
+  return effectiveLineTotal(item) / item.quantity;
+}
+
 interface CartStore {
   items: CartItem[];
   selectedDate: string | null;
@@ -73,9 +87,7 @@ export const useCart = create<CartStore>()(
 
       clearCart: () => set({ items: [], deliveryFee: 0 }),
 
-      getSubtotal: () => get().items.reduce((total, item) => (
-        total + (Number(item.menuItem.priceToday) * item.quantity)
-      ), 0),
+      getSubtotal: () => get().items.reduce((total, item) => total + effectiveLineTotal(item), 0),
 
       getTotal: () => {
         const subtotal = get().getSubtotal();

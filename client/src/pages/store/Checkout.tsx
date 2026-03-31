@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart } from "@/store/use-cart";
+import { useCart, effectiveLineTotal } from "@/store/use-cart";
 import { useCreateCheckoutSession } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
@@ -141,7 +141,7 @@ export default function Checkout() {
           menuItemRecordId: item.menuItem.menuItemId ?? undefined,
           menuItemName: item.menuItem.menuItemName,
           quantity: item.quantity,
-          priceEach: item.menuItem.priceToday,
+          priceEach: effectiveLineTotal(item) / item.quantity,
           sideChoice: item.sideChoice,
           // Fixed curries (no customer choice) are auto-included; chosen curries come from cart
           curryChoices: item.curryChoices ||
@@ -374,7 +374,7 @@ export default function Checkout() {
                           )}
                         </div>
                       </div>
-                      <span className="font-medium shrink-0">${(item.menuItem.priceToday * item.quantity).toFixed(2)}</span>
+                      <span className="font-medium shrink-0">${effectiveLineTotal(item).toFixed(2)}</span>
                     </div>
                   );
                 })}

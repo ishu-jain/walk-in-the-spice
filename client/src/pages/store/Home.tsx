@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart } from "@/store/use-cart";
+import { useCart, effectiveLineTotal } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -326,10 +326,8 @@ export default function Home() {
                                 const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
                                 const hasDeal = !!(item.dealQty && item.dealPrice);
                                 const addDeal = () => {
-                                  const dealUnitPrice = Number(item.dealPrice!) / item.dealQty!;
-                                  const dealItem = { ...item, priceToday: dealUnitPrice };
                                   updateQuantity(item.id, 0);
-                                  for (let i = 0; i < item.dealQty!; i++) addItem(dealItem);
+                                  for (let i = 0; i < item.dealQty!; i++) addItem(item);
                                 };
                                 if (soldOut) {
                                   return (
@@ -488,7 +486,7 @@ export default function Home() {
                             <p className="text-xs text-muted-foreground/80 mt-0.5">{ci.curryChoices.join(", ")}</p>
                           )}
                         </div>
-                        <span className="shrink-0">${(Number(ci.menuItem.priceToday) * ci.quantity).toFixed(2)}</span>
+                        <span className="shrink-0">${effectiveLineTotal(ci).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
