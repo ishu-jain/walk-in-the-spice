@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "wouter";
 import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CalendarDays, Clock, Truck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useCart, effectiveLineTotal, effectiveUnitPrice } from "@/store/use-cart";
+import { useCart, effectiveUnitPrice } from "@/store/use-cart";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
