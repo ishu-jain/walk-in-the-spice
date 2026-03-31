@@ -150,6 +150,23 @@ export default function Checkout() {
               : undefined),
           curryServingSize: item.menuItem.curryServingSize ?? 1,
         })),
+        // Pre-split line items for Stripe so deal bundles never produce fractional cents.
+        // Each deal is expanded into bundle line(s) + remainder — Stripe gets exact integer cents.
+        stripeLineItems: items.flatMap((item) => {
+          const { priceToday, dealQty, dealPrice, menuItemName } = item.menuItem;
+          if (dealQty && dealPrice && item.quantity >= dealQty) {
+            const bundles = Math.floor(item.quantity / dealQty);
+            const remainder = item.quantity % dealQty;
+            const lines: { menuItemName: string; quantity: number; priceEach: number }[] = [
+              { menuItemName, quantity: bundles * dealQty, priceEach: Number(dealPrice) / dealQty },
+            ];
+            if (remainder > 0) {
+              lines.push({ menuItemName, quantity: remainder, priceEach: Number(priceToday) });
+            }
+            return lines;
+          }
+          return [{ menuItemName: item.menuItem.menuItemName, quantity: item.quantity, priceEach: Number(priceToday) }];
+        }),
       },
       {
         onSuccess: ({ url }) => {

@@ -119,19 +119,23 @@ export async function registerRoutes(
   // Create Stripe Checkout Session
   app.post("/api/checkout/session", async (req, res) => {
     try {
-      const { customer, orderForDate, orderType, deliveryPostcode, deliveryAddress, deliverySuburb, deliveryFee, spiceLevel, notes, items } = req.body;
+      const { customer, orderForDate, orderType, deliveryPostcode, deliveryAddress, deliverySuburb, deliveryFee, spiceLevel, notes, items, stripeLineItems } = req.body;
 
       if (!items?.length) return res.status(400).json({ message: "No items in order" });
+
+      // Use pre-split stripeLineItems if provided (avoids fractional-cent rounding for deal prices).
+      // Falls back to items if not present (backwards-compatible).
+      const billingLines: any[] = stripeLineItems?.length ? stripeLineItems : items;
 
       const stripe = await getUncachableStripeClient();
       const host = req.get("x-forwarded-host") || req.get("host") || process.env.REPLIT_DOMAINS?.split(",")[0];
       const baseUrl = `https://${host}`;
 
-      console.log("[Stripe] line items:", JSON.stringify(items.map((i: any) => ({ name: i.menuItemName, qty: i.quantity, price: i.priceEach }))));
+      console.log("[Stripe] line items:", JSON.stringify(billingLines.map((i: any) => ({ name: i.menuItemName, qty: i.quantity, price: i.priceEach }))));
 
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
-        line_items: items.map((item: any) => ({
+        line_items: billingLines.map((item: any) => ({
           price_data: {
             currency: "aud",
             unit_amount: Math.round(Number(item.priceEach) * 100),
