@@ -604,6 +604,18 @@ export async function createOrder(input: CreateOrderInput) {
   let customer = await findCustomerByPhone(input.customer.mobileRaw);
   if (!customer) {
     customer = await createCustomer(input.customer);
+  } else {
+    const newFullName = `${input.customer.firstName} ${input.customer.lastName}`.trim();
+    if (newFullName && newFullName !== customer.name) {
+      await base()(T.CUSTOMERS).update(customer.id, {
+        "First Name": input.customer.firstName,
+        "Last Name": input.customer.lastName,
+        "Customer Name": newFullName,
+      } as any).catch((err: any) => {
+        console.error("Failed to update customer name:", err?.message);
+      });
+      customer = { ...customer, name: newFullName };
+    }
   }
 
   // 1b. For delivery orders, update customer with latest address details
