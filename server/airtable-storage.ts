@@ -513,11 +513,31 @@ async function enrichOrder(orderRecord: any) {
       }
     : null;
 
+  // Collect linked menu item IDs so we can batch-fetch their names
+  const linkedMenuItemIds = orderItemRecords
+    .map((ir) => (ir.fields as any)["Menu Item (Linked)"]?.[0])
+    .filter((id): id is string => !!id && id.startsWith("rec"));
+
+  const menuItemNameMap: Record<string, string> = {};
+  if (linkedMenuItemIds.length > 0) {
+    const menuItemRecords = await base()(T.MENU_ITEMS).select({
+      filterByFormula: `OR(${linkedMenuItemIds.map((id) => `RECORD_ID()='${id}'`).join(",")})`,
+      fields: ["Item Name"],
+    }).all();
+    menuItemRecords.forEach((r) => {
+      menuItemNameMap[r.id] = (r.fields as any)["Item Name"] || "";
+    });
+  }
+
   const items = orderItemRecords.map((ir) => {
     const fi = ir.fields as any;
+    const linkedId = fi["Menu Item (Linked)"]?.[0];
+    const menuItemName = (linkedId && menuItemNameMap[linkedId])
+      || fi["Menu Item"]
+      || "";
     return {
       id: ir.id,
-      menuItemName: fi["Menu Item"] || "",
+      menuItemName,
       quantity: fi["Quantity"] || 1,
       specialInstructions: fi["Special Instructions"] || null,
       lineItemTotal: fi["Line Item Total"] || 0,
