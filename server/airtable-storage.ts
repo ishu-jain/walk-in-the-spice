@@ -627,12 +627,19 @@ export async function createOrder(input: CreateOrderInput) {
   } else {
     const newFullName = `${input.customer.firstName} ${input.customer.lastName}`.trim();
     if (newFullName && newFullName !== customer.name) {
+      // Update First Name + Last Name first (always writable fields)
       await base()(T.CUSTOMERS).update(customer.id, {
         "First Name": input.customer.firstName,
         "Last Name": input.customer.lastName,
-        "Customer Name": newFullName,
       } as any).catch((err: any) => {
-        console.error("Failed to update customer name:", err?.message);
+        console.error("Failed to update customer first/last name:", err?.message);
+      });
+      // Update Customer Name separately — it may be a formula field in Airtable,
+      // in which case Airtable will reject it (and auto-compute from First/Last Name instead)
+      await base()(T.CUSTOMERS).update(customer.id, {
+        "Customer Name": newFullName,
+      } as any).catch(() => {
+        // Silently ignore — formula fields can't be set via API; Airtable computes the value
       });
       customer = { ...customer, name: newFullName };
     }
