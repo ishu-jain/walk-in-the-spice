@@ -1,2 +1,2 @@
-// Re-export all Airtable storage functions
-export * from "./airtable-storage";
+// Re-export all storage functions
+export * from "./postgres-storage";
