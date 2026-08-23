@@ -1,4 +1,4 @@
-// Airtable-backed type definitions for Walk In The Spice
+// API-facing type definitions for Walk In The Spice
 
 export interface AppSettings {
   id: string;

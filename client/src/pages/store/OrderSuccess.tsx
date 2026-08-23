@@ -42,7 +42,7 @@ export default function OrderSuccess() {
         if (!data.pending && data.order) {
           setOrder(data.order);
           hasOrder.current = true;
-          // Keep polling until Airtable computes the formula-based order number
+          // Keep polling until the webhook has finished creating the order
           if (data.order.orderNumber) {
             setLoading(false);
             return true;

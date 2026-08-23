@@ -69,7 +69,7 @@ export default function Home() {
     return weekMenu.filter((i) => i.menuDate === selectedDate);
   }, [weekMenu, selectedDate]);
 
-  // Items grouped by category, sorted by Airtable field option order with uncategorised last
+  // Items grouped by category, sorted by the configured category order with uncategorised last
   // Deal items are pulled out and placed first under "Deal of the Day"
   const categoryGroups = useMemo((): [string, DailyMenuItem[]][] => {
     if (menuForDate.length === 0) return [];
