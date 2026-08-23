@@ -1,13 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { getAccessToken } from "@/lib/supabase";
 import type { Order, CreateOrderRequest } from "@shared/schema";
 
 async function apiFetch(method: string, path: string, body?: any) {
+  const token = await getAccessToken();
   const res = await fetch(path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : {},
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
-    credentials: "include",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
@@ -20,13 +24,11 @@ async function apiFetch(method: string, path: string, body?: any) {
 export function useOrders(date?: string, status?: string) {
   return useQuery<Order[]>({
     queryKey: ["/api/orders", date, status],
-    queryFn: async () => {
+    queryFn: () => {
       const params = new URLSearchParams();
       if (date) params.append("date", date);
       if (status) params.append("status", status);
-      const res = await fetch(`/api/orders?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch orders");
-      return res.json();
+      return apiFetch("GET", `/api/orders?${params}`);
     },
   });
 }
@@ -35,7 +37,10 @@ export function useOrder(id: string) {
   return useQuery<Order | null>({
     queryKey: ["/api/orders", id],
     queryFn: async () => {
-      const res = await fetch(`/api/orders/${id}`, { credentials: "include" });
+      const token = await getAccessToken();
+      const res = await fetch(`/api/orders/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("Failed to fetch order");
       return res.json();

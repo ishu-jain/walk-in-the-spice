@@ -1,13 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { getAccessToken } from "@/lib/supabase";
 import type { MenuItem, DailyMenuItem } from "@shared/schema";
 
 async function apiFetch(method: string, path: string, body?: any) {
+  const token = await getAccessToken();
   const res = await fetch(path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : {},
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
-    credentials: "include",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
@@ -56,22 +60,14 @@ export function useDeleteMenuItem() {
 export function useDailyMenu(date?: string) {
   const params = date ? `?date=${date}` : "";
   return useQuery<DailyMenuItem[]>({ queryKey: ["/api/daily-menu", date] ,
-    queryFn: async () => {
-      const res = await fetch(`/api/daily-menu${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch daily menu");
-      return res.json();
-    }
+    queryFn: () => apiFetch("GET", `/api/daily-menu${params}`),
   });
 }
 
 export function useAllDailyMenuEntries() {
   return useQuery<DailyMenuItem[]>({
     queryKey: ["/api/daily-menu/all"],
-    queryFn: async () => {
-      const res = await fetch("/api/daily-menu/all", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch all daily menu entries");
-      return res.json();
-    }
+    queryFn: () => apiFetch("GET", "/api/daily-menu/all"),
   });
 }
 
