@@ -1,5 +1,11 @@
 # Walk In The Spice
 
+> **Superseded.** This file describes the pre-migration Airtable/Replit
+> architecture and is out of date (Airtable, username/password admin auth,
+> and the GBP currency note below no longer reflect the code). See
+> [README.md](README.md) and [MIGRATION.md](MIGRATION.md) instead. Slated
+> for deletion once the Replit decommission step in MIGRATION.md is done.
+
 A daily food ordering web app with a customer storefront and admin dashboard.
 
 ## Architecture
