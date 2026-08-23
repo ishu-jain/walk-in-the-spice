@@ -17,7 +17,7 @@ export const settings = pgTable("settings", {
   dailyCutoffTime: text("daily_cutoff_time").notNull().default("12:00 PM"),
   afterCutoffMessage: text("after_cutoff_message").notNull().default("Ordering is closed for today."),
   whatsappLink: text("whatsapp_link"),
-  deliveryMinimumSubtotal: numeric("delivery_minimum_subtotal", { precision: 10, scale: 2 }).notNull().default("0"),
+  deliveryMinimumSubtotal: numeric("delivery_minimum_subtotal", { precision: 10, scale: 2, mode: "number" }).notNull().default(0),
   pickupAddress: text("pickup_address").notNull().default(""),
   pickupWindowText: text("pickup_window_text").notNull().default(""),
   orderableWeekStartDate: date("orderable_week_start_date"),
@@ -28,7 +28,7 @@ export const deliveryZones = pgTable("delivery_zones", {
   id: uuid("id").primaryKey().defaultRandom(),
   postcode: text("postcode").notNull(),
   name: text("name").notNull().default(""), // suburb; blank = postcode-wide fallback zone
-  deliveryFee: numeric("delivery_fee", { precision: 10, scale: 2 }).notNull().default("0"),
+  deliveryFee: numeric("delivery_fee", { precision: 10, scale: 2, mode: "number" }).notNull().default(0),
   active: boolean("active").notNull().default(true),
   notes: text("notes"),
 });
@@ -42,7 +42,7 @@ export const categories = pgTable("categories", {
 export const menuItems = pgTable("menu_items", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull().unique(),
-  defaultPrice: numeric("default_price", { precision: 10, scale: 2 }).notNull().default("0"),
+  defaultPrice: numeric("default_price", { precision: 10, scale: 2, mode: "number" }).notNull().default(0),
   active: boolean("active").notNull().default(true),
   isRegular: boolean("is_regular").notNull().default(false),
   category: text("category"),
@@ -59,14 +59,14 @@ export const dailyMenuItems = pgTable("daily_menu_items", {
   id: uuid("id").primaryKey().defaultRandom(),
   menuDate: date("menu_date").notNull(),
   menuItemId: uuid("menu_item_id").notNull().references(() => menuItems.id, { onDelete: "cascade" }),
-  priceToday: numeric("price_today", { precision: 10, scale: 2 }),
+  priceToday: numeric("price_today", { precision: 10, scale: 2, mode: "number" }),
   available: boolean("available").notNull().default(true),
   orderingEnabled: boolean("ordering_enabled").notNull().default(true),
   maxQty: integer("max_qty"),
   description: text("description"),
   sideItems: text("side_items"),
   dealQty: integer("deal_qty"),
-  dealPrice: numeric("deal_price", { precision: 10, scale: 2 }),
+  dealPrice: numeric("deal_price", { precision: 10, scale: 2, mode: "number" }),
 }, (t) => ({
   uniqDateItem: unique().on(t.menuDate, t.menuItemId),
 }));
@@ -97,9 +97,9 @@ export const orders = pgTable("orders", {
   orderType: orderTypeEnum("order_type").notNull(),
   deliveryPostcode: text("delivery_postcode"),
   deliveryAddress: text("delivery_address"),
-  deliveryFee: numeric("delivery_fee", { precision: 10, scale: 2 }).notNull().default("0"),
-  subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
-  total: numeric("total", { precision: 10, scale: 2 }).notNull(),
+  deliveryFee: numeric("delivery_fee", { precision: 10, scale: 2, mode: "number" }).notNull().default(0),
+  subtotal: numeric("subtotal", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  total: numeric("total", { precision: 10, scale: 2, mode: "number" }).notNull(),
   paymentStatus: text("payment_status"),
   status: orderStatusEnum("status").notNull().default("New"),
   spiceLevel: text("spice_level"),
@@ -119,7 +119,7 @@ export const orderItems = pgTable("order_items", {
   menuItemId: uuid("menu_item_id").references(() => menuItems.id), // nullable: ad hoc line items had no link in Airtable either
   menuItemName: text("menu_item_name").notNull(), // denormalized snapshot at order time
   quantity: integer("quantity").notNull().default(1),
-  lineItemTotal: numeric("line_item_total", { precision: 10, scale: 2 }).notNull(),
+  lineItemTotal: numeric("line_item_total", { precision: 10, scale: 2, mode: "number" }).notNull(),
   rotis: integer("rotis").notNull().default(0),
   parathas: integer("parathas").notNull().default(0),
   rice: integer("rice").notNull().default(0),
