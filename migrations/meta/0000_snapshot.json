@@ -1,5 +1,5 @@
 {
-  "id": "a5769211-c828-4e15-bc56-3662cb715fa4",
+  "id": "26a5dcd7-245f-408f-ab7b-bc6107fcc954",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -296,7 +296,7 @@
           "type": "numeric(10, 2)",
           "primaryKey": false,
           "notNull": true,
-          "default": 0
+          "default": "'0'"
         },
         "active": {
           "name": "active",
@@ -342,7 +342,7 @@
           "type": "numeric(10, 2)",
           "primaryKey": false,
           "notNull": true,
-          "default": 0
+          "default": "'0'"
         },
         "active": {
           "name": "active",
@@ -611,7 +611,7 @@
           "type": "numeric(10, 2)",
           "primaryKey": false,
           "notNull": true,
-          "default": 0
+          "default": "'0'"
         },
         "subtotal": {
           "name": "subtotal",
@@ -758,7 +758,7 @@
           "type": "numeric(10, 2)",
           "primaryKey": false,
           "notNull": true,
-          "default": 0
+          "default": "'0'"
         },
         "pickup_address": {
           "name": "pickup_address",

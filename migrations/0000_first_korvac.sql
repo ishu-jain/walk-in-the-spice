@@ -47,7 +47,7 @@ CREATE TABLE "delivery_zones" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"postcode" text NOT NULL,
 	"name" text DEFAULT '' NOT NULL,
-	"delivery_fee" numeric(10, 2) DEFAULT 0 NOT NULL,
+	"delivery_fee" numeric(10, 2) DEFAULT '0' NOT NULL,
 	"active" boolean DEFAULT true NOT NULL,
 	"notes" text
 );
@@ -55,7 +55,7 @@ CREATE TABLE "delivery_zones" (
 CREATE TABLE "menu_items" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
-	"default_price" numeric(10, 2) DEFAULT 0 NOT NULL,
+	"default_price" numeric(10, 2) DEFAULT '0' NOT NULL,
 	"active" boolean DEFAULT true NOT NULL,
 	"is_regular" boolean DEFAULT false NOT NULL,
 	"category" text,
@@ -92,7 +92,7 @@ CREATE TABLE "orders" (
 	"order_type" "order_type" NOT NULL,
 	"delivery_postcode" text,
 	"delivery_address" text,
-	"delivery_fee" numeric(10, 2) DEFAULT 0 NOT NULL,
+	"delivery_fee" numeric(10, 2) DEFAULT '0' NOT NULL,
 	"subtotal" numeric(10, 2) NOT NULL,
 	"total" numeric(10, 2) NOT NULL,
 	"payment_status" text,
@@ -113,7 +113,7 @@ CREATE TABLE "settings" (
 	"daily_cutoff_time" text DEFAULT '12:00 PM' NOT NULL,
 	"after_cutoff_message" text DEFAULT 'Ordering is closed for today.' NOT NULL,
 	"whatsapp_link" text,
-	"delivery_minimum_subtotal" numeric(10, 2) DEFAULT 0 NOT NULL,
+	"delivery_minimum_subtotal" numeric(10, 2) DEFAULT '0' NOT NULL,
 	"pickup_address" text DEFAULT '' NOT NULL,
 	"pickup_window_text" text DEFAULT '' NOT NULL,
 	"orderable_week_start_date" date,
