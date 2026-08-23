@@ -1,12 +1,13 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { UtensilsCrossed, LayoutDashboard, Utensils, Users, LogOut } from "lucide-react";
+import { UtensilsCrossed, LayoutDashboard, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
+// Orders/Menu/Customers admin pages are being designed separately —
+// only Dashboard exists for now.
 const navItems = [
-  { icon: LayoutDashboard, label: "Orders", href: "/admin/orders" },
-  { icon: Utensils, label: "Menu", href: "/admin/menu" },
-  { icon: Users, label: "Customers", href: "/admin/customers" },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/admin" },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
@@ -49,7 +50,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </Link>
           <button
             onClick={async () => {
-              await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
+              await supabase.auth.signOut();
               window.location.href = "/admin/login";
             }}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-200 font-medium"
