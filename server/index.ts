@@ -45,6 +45,9 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
+// Dependency-free health check for the hosting platform — deliberately
+// registered before everything else so it never waits on the DB or Stripe.
+app.get("/healthz", (_req, res) => res.status(200).send("ok"));
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
