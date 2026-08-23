@@ -1,5 +1,5 @@
 import { getStripeSync } from "./stripeClient";
-import * as storage from "./airtable-storage";
+import * as storage from "./storage";
 
 export async function processStripeWebhook(rawBody: Buffer, signature: string): Promise<void> {
   if (!Buffer.isBuffer(rawBody)) {

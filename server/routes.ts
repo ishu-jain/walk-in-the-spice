@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import type { Server } from "http";
-import * as storage from "./airtable-storage";
+import * as storage from "./storage";
 import { api } from "@shared/routes";
 import { getUncachableStripeClient } from "./stripeClient";
 
@@ -22,7 +22,7 @@ export async function registerRoutes(
     }
   });
 
-  // Category order (from Airtable single-select field definition)
+  // Category display order
   app.get("/api/category-order", async (_req, res) => {
     try {
       const order = await storage.getCategoryOrder();
@@ -71,7 +71,7 @@ export async function registerRoutes(
     }
   });
 
-  // Order tracking (public — by Airtable record ID)
+  // Order tracking (public — by order ID)
   app.get("/api/order/:id", async (req, res) => {
     try {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
