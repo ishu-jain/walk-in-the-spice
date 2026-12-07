@@ -14,9 +14,6 @@ import Contact from "./pages/store/Contact";
 import Terms from "./pages/store/Terms";
 import Privacy from "./pages/store/Privacy";
 import WeeklyMenu from "./pages/store/WeeklyMenu";
-import AdminLogin from "./pages/admin/Login";
-import AdminDashboard from "./pages/admin/Dashboard";
-import { RequireAdminAuth } from "@/components/admin/RequireAdminAuth";
 
 function Router() {
   return (
@@ -30,14 +27,6 @@ function Router() {
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/menu" component={WeeklyMenu} />
-      <Route path="/admin/login" component={AdminLogin} />
-      <Route path="/admin">
-        {() => (
-          <RequireAdminAuth>
-            <AdminDashboard />
-          </RequireAdminAuth>
-        )}
-      </Route>
       <Route component={NotFound} />
     </Switch>
   );

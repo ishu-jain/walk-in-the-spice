@@ -28,9 +28,8 @@ The dev server prints the port it's listening on (`PORT` in `.env`, default
 plain shell — pasting a URL into the terminal itself does nothing, open it in
 a browser instead.
 
-Admin panel: `http://localhost:<PORT>/admin/login`. There's no self-service
-sign-up — create the admin account directly in Supabase (Authentication →
-Users → Add user) and set that same email as `ADMIN_EMAIL`.
+The admin pages are archived and not routed. The code is in `archive/admin/`;
+the protected admin API routes are still active.
 
 ## Environment variables
 
