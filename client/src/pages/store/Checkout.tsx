@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart, effectiveLineTotal } from "@/store/use-cart";
+import { useCart, effectiveLineTotal, lineCurries } from "@/store/use-cart";
 import { useCreateCheckoutSession } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
@@ -143,11 +143,7 @@ export default function Checkout() {
           quantity: item.quantity,
           priceEach: effectiveLineTotal(item) / item.quantity,
           sideChoice: item.sideChoice,
-          // Fixed curries (no customer choice) are auto-included; chosen curries come from cart
-          curryChoices: item.curryChoices ||
-            (item.menuItem.curryOptions && !item.menuItem.curryChoiceCount
-              ? item.menuItem.curryOptions
-              : undefined),
+          curryChoices: lineCurries(item.menuItem, item.curryChoices),
           curryServingSize: item.menuItem.curryServingSize ?? 1,
         })),
         // Pre-split line items for Stripe so deal bundles never produce fractional cents.
@@ -371,10 +367,7 @@ export default function Checkout() {
               <h2 className="text-xl font-display font-bold mb-6">Order Summary</h2>
               <div className="space-y-3 mb-6">
                 {items.map((item) => {
-                  const displayCurries = item.curryChoices ||
-                    (item.menuItem.curryOptions && !item.menuItem.curryChoiceCount
-                      ? item.menuItem.curryOptions
-                      : null);
+                  const displayCurries = lineCurries(item.menuItem, item.curryChoices);
                   return (
                     <div key={item.menuItem.id} className="flex justify-between items-start gap-2">
                       <div className="flex gap-2">

@@ -2,6 +2,14 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { DailyMenuItem } from '@shared/schema';
 
+// Everything the kitchen cooks for one cart line: always-included curries, then
+// the customer's choice (or every option when there is nothing to choose).
+export function lineCurries(item: DailyMenuItem, chosen?: string[]): string[] | undefined {
+  const picked = chosen ?? (item.curryOptions && !item.curryChoiceCount ? item.curryOptions : []);
+  const all = [...(item.includedCurries ?? []), ...picked];
+  return all.length ? all : undefined;
+}
+
 export interface CartItem {
   menuItem: DailyMenuItem;
   quantity: number;

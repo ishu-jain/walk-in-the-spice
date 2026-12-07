@@ -52,6 +52,8 @@ export const menuItems = pgTable("menu_items", {
   rotiCount: integer("roti_count").notNull().default(0),
   parathaCount: integer("paratha_count").notNull().default(0),
   riceCount: integer("rice_count").notNull().default(0),
+  includedCurries: text("included_curries").array(), // always part of the item, on top of any choice
+  description: text("description"),
 });
 
 export const dailyMenuItems = pgTable("daily_menu_items", {

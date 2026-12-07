@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart, effectiveLineTotal } from "@/store/use-cart";
+import { useCart, effectiveLineTotal, lineCurries } from "@/store/use-cart";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -482,8 +482,8 @@ export default function Home() {
                               </span>
                             )}
                           </span>
-                          {ci.curryChoices && ci.curryChoices.length > 0 && (
-                            <p className="text-xs text-muted-foreground/80 mt-0.5">{ci.curryChoices.join(", ")}</p>
+                          {lineCurries(ci.menuItem, ci.curryChoices) && (
+                            <p className="text-xs text-muted-foreground/80 mt-0.5">{lineCurries(ci.menuItem, ci.curryChoices)!.join(", ")}</p>
                           )}
                         </div>
                         <span className="shrink-0">${effectiveLineTotal(ci).toFixed(2)}</span>

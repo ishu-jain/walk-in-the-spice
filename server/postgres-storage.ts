@@ -125,7 +125,7 @@ function toDailyMenuEntry(daily: DailyMenuRow, item: PublicMenuItem) {
     menuDate: daily.menuDate,
     menuItemId: daily.menuItemId,
     menuItemName: item.name || "Unknown Item",
-    description: daily.description,
+    description: daily.description || item.description,
     priceToday: daily.priceToday != null ? Number(daily.priceToday) : item.defaultPrice,
     available: daily.available,
     orderingEnabled: daily.orderingEnabled,
@@ -138,6 +138,7 @@ function toDailyMenuEntry(daily: DailyMenuRow, item: PublicMenuItem) {
     curryOptions: item.curryOptions,
     curryChoiceCount: item.curryChoiceCount,
     curryServingSize: item.curryServingSize,
+    includedCurries: item.includedCurries,
   };
 }
 
@@ -147,7 +148,7 @@ function toRegularEntry(item: PublicMenuItem, date: string) {
     menuDate: date,
     menuItemId: item.id,
     menuItemName: item.name,
-    description: null,
+    description: item.description,
     priceToday: item.defaultPrice,
     available: true,
     orderingEnabled: true,
@@ -160,6 +161,7 @@ function toRegularEntry(item: PublicMenuItem, date: string) {
     curryOptions: item.curryOptions,
     curryChoiceCount: item.curryChoiceCount,
     curryServingSize: item.curryServingSize,
+    includedCurries: item.includedCurries,
   };
 }
 

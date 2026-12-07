@@ -48,6 +48,7 @@ export interface DailyMenuItem {
   curryOptions: string[] | null;
   curryChoiceCount: number | null;
   curryServingSize: number;
+  includedCurries: string[] | null;
 }
 
 export interface Customer {
