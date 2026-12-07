@@ -17,6 +17,16 @@ export interface CartItem {
   curryChoices?: string[];
 }
 
+export function needsChoice(item: DailyMenuItem): boolean {
+  return !!item.curryChoiceCount || item.hasSideChoice;
+}
+
+// One cart line per distinct combination of item, side and chosen curries.
+export function lineKey(line: { menuItem: DailyMenuItem; sideChoice?: string; curryChoices?: string[] }): string {
+  const chosen = line.menuItem.curryChoiceCount ? [...(line.curryChoices ?? [])].sort().join("|") : "";
+  return [line.menuItem.id, line.sideChoice ?? "", chosen].join("::");
+}
+
 export function effectiveLineTotal(item: CartItem): number {
   const { priceToday, dealQty, dealPrice } = item.menuItem;
   if (dealQty && dealPrice && item.quantity >= dealQty) {
@@ -42,8 +52,8 @@ interface CartStore {
   setDeliveryFee: (fee: number) => void;
   setSelectedDate: (date: string) => void;
   addItem: (item: DailyMenuItem, sideChoice?: "Rotis" | "Rice", curryChoices?: string[]) => void;
-  removeItem: (itemId: string) => void;
-  updateQuantity: (itemId: string, quantity: number) => void;
+  removeItem: (key: string) => void;
+  updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
   getSubtotal: () => number;
   getTotal: () => number;
@@ -71,26 +81,25 @@ export const useCart = create<CartStore>()(
 
       addItem: (item, sideChoice, curryChoices) => {
         set((state) => {
-          const existing = state.items.find((i) => i.menuItem.id === item.id);
-          if (existing) {
+          const line = { menuItem: item, quantity: 1, sideChoice, curryChoices };
+          const key = lineKey(line);
+          if (state.items.some((i) => lineKey(i) === key)) {
             return {
-              items: state.items.map((i) =>
-                i.menuItem.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
-              ),
+              items: state.items.map((i) => (lineKey(i) === key ? { ...i, quantity: i.quantity + 1 } : i)),
             };
           }
-          return { items: [...state.items, { menuItem: item, quantity: 1, sideChoice, curryChoices }] };
+          return { items: [...state.items, line] };
         });
       },
 
-      removeItem: (itemId) => set((state) => ({
-        items: state.items.filter((i) => i.menuItem.id !== itemId),
+      removeItem: (key) => set((state) => ({
+        items: state.items.filter((i) => lineKey(i) !== key),
       })),
 
-      updateQuantity: (itemId, quantity) => set((state) => ({
+      updateQuantity: (key, quantity) => set((state) => ({
         items: quantity > 0
-          ? state.items.map((i) => i.menuItem.id === itemId ? { ...i, quantity } : i)
-          : state.items.filter((i) => i.menuItem.id !== itemId),
+          ? state.items.map((i) => (lineKey(i) === key ? { ...i, quantity } : i))
+          : state.items.filter((i) => lineKey(i) !== key),
       })),
 
       clearCart: () => set({ items: [], deliveryFee: 0 }),

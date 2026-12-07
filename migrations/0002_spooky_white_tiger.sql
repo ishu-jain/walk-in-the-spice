@@ -1,0 +1,1 @@
+ALTER TABLE "order_items" ADD COLUMN "curry_choices" text[];

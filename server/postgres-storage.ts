@@ -365,6 +365,8 @@ async function enrichOrder(orderRow: typeof orders.$inferSelect) {
     quantity: it.quantity,
     specialInstructions: it.specialInstructions,
     lineItemTotal: Number(it.lineItemTotal),
+    sideChoice: it.sideChoice,
+    curryChoices: it.curryChoices,
   }));
 
   return {
@@ -534,6 +536,7 @@ export async function createOrder(input: CreateOrderInput) {
         parathas: item.quantity * counts.parathaCount,
         rice: item.quantity * effectiveRiceCount,
         sideChoice: item.sideChoice ?? null,
+        curryChoices: item.curryChoices?.length ? item.curryChoices : null,
         specialInstructions: item.specialInstructions || null,
       };
     }));

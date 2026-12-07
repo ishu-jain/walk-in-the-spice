@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart, effectiveLineTotal, lineCurries } from "@/store/use-cart";
+import { useCart, effectiveLineTotal, lineCurries, lineKey, needsChoice } from "@/store/use-cart";
+import { ItemChoiceDialog } from "@/components/ItemChoiceDialog";
 import { useSettings, useWeekMenu, isCutoffPassed, isSundayInTz, todayInTz, dateRange, formatDateShort, formatDateLong } from "@/hooks/use-settings";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Minus, Clock, AlertCircle, MessageCircle, CalendarDays, Truck, CreditCard, ShoppingBag, ChevronDown, UtensilsCrossed, Flame } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { DailyMenuItem } from "@shared/schema";
 export default function Home() {
   const { data: settings } = useSettings();
@@ -19,10 +19,7 @@ export default function Home() {
   const { addItem, items, updateQuantity, selectedDate, setSelectedDate, orderType, setOrderType, getSubtotal, getTotal } = useCart();
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
-  const [pendingSideChoiceItem, setPendingSideChoiceItem] = useState<DailyMenuItem | null>(null);
-  const [pendingCurryItem, setPendingCurryItem] = useState<DailyMenuItem | null>(null);
-  const [selectedCurries, setSelectedCurries] = useState<string[]>([]);
-  const [pendingCurryChoices, setPendingCurryChoices] = useState<string[] | undefined>(undefined);
+  const [choosingItem, setChoosingItem] = useState<DailyMenuItem | null>(null);
 
   function toggleCategory(cat: string) {
     setExpandedCategories((prev) => {
@@ -323,12 +320,15 @@ export default function Home() {
                                 )}
                               </div>
                               {(() => {
-                                const cartQty = items.find((ci) => ci.menuItem.id === item.id)?.quantity ?? 0;
-                                const hasDeal = !!(item.dealQty && item.dealPrice);
+                                const lines = items.filter((ci) => ci.menuItem.id === item.id);
+                                const cartQty = lines.reduce((n, ci) => n + ci.quantity, 0);
+                                const customisable = needsChoice(item);
+                                const hasDeal = !customisable && !!(item.dealQty && item.dealPrice);
                                 const addDeal = () => {
-                                  updateQuantity(item.id, 0);
+                                  lines.forEach((l) => updateQuantity(lineKey(l), 0));
                                   for (let i = 0; i < item.dealQty!; i++) addItem(item);
                                 };
+                                const add = () => (customisable ? setChoosingItem(item) : addItem(item));
                                 if (soldOut) {
                                   return (
                                     <button disabled className="w-full rounded-xl h-11 mt-5 text-sm font-semibold border border-border text-muted-foreground opacity-50 cursor-not-allowed">
@@ -343,13 +343,53 @@ export default function Home() {
                                     </button>
                                   );
                                 }
+                                if (cartQty > 0 && customisable) {
+                                  return (
+                                    <div className="mt-5 space-y-2">
+                                      {lines.map((line) => {
+                                        const key = lineKey(line);
+                                        const label = [line.sideChoice, ...(line.curryChoices ?? [])].filter(Boolean).join(", ");
+                                        return (
+                                          <div key={key} className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 px-3 py-2">
+                                            <span className="text-sm">{label}</span>
+                                            <div className="flex items-center gap-1 shrink-0">
+                                              <button
+                                                aria-label={`Remove one: ${label}`}
+                                                onClick={() => updateQuantity(key, line.quantity - 1)}
+                                                className="h-8 w-8 rounded-lg flex items-center justify-center bg-primary text-primary-foreground"
+                                              >
+                                                <Minus className="h-3.5 w-3.5" />
+                                              </button>
+                                              <span className="text-sm font-bold w-6 text-center">{line.quantity}</span>
+                                              <button
+                                                aria-label={`Add one more: ${label}`}
+                                                onClick={() => updateQuantity(key, line.quantity + 1)}
+                                                className="h-8 w-8 rounded-lg flex items-center justify-center bg-primary text-primary-foreground"
+                                              >
+                                                <Plus className="h-3.5 w-3.5" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                      <button
+                                        data-testid={`button-add-another-${item.id}`}
+                                        onClick={add}
+                                        className="w-full rounded-xl h-11 text-sm font-semibold border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all flex items-center justify-center gap-1.5"
+                                      >
+                                        <Plus className="h-3.5 w-3.5" /> Add another with different choices
+                                      </button>
+                                    </div>
+                                  );
+                                }
                                 if (cartQty > 0) {
+                                  const key = lineKey(lines[0]);
                                   return (
                                     <div className="mt-5 space-y-2">
                                       <div className="flex items-center justify-between h-11 rounded-xl bg-primary px-1">
                                         <button
                                           data-testid={`button-decrease-${item.id}`}
-                                          onClick={() => updateQuantity(item.id, cartQty - 1)}
+                                          onClick={() => updateQuantity(key, lines[0].quantity - 1)}
                                           className="h-9 w-9 rounded-lg flex items-center justify-center text-primary-foreground hover:bg-white/20 transition-all"
                                         >
                                           <Minus className="h-3.5 w-3.5" />
@@ -381,26 +421,7 @@ export default function Home() {
                                     <button
                                       data-testid={`button-add-${item.id}`}
                                       className="w-full rounded-xl h-11 text-sm font-semibold tracking-wide transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary hover:shadow-md hover:shadow-primary/20 hover:-translate-y-0.5"
-                                      onClick={() => {
-                                        if (item.curryChoiceCount && item.curryChoiceCount > 0) {
-                                          // Show curry picker; side choice dialog follows if needed
-                                          setPendingCurryItem(item);
-                                          setSelectedCurries([]);
-                                        } else if (item.curryOptions?.length) {
-                                          // Fixed curries — auto-include all, no dialog needed
-                                          const autoCurries = item.curryOptions;
-                                          if (item.hasSideChoice) {
-                                            setPendingCurryChoices(autoCurries);
-                                            setPendingSideChoiceItem(item);
-                                          } else {
-                                            addItem(item, undefined, autoCurries);
-                                          }
-                                        } else if (item.hasSideChoice) {
-                                          setPendingSideChoiceItem(item);
-                                        } else {
-                                          addItem(item);
-                                        }
-                                      }}
+                                      onClick={add}
                                     >
                                       <span className="flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" /> Add to Order</span>
                                     </button>
@@ -472,7 +493,7 @@ export default function Home() {
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Order Summary</p>
                   <div className="space-y-2 text-sm mb-4">
                     {items.map((ci) => (
-                      <div key={ci.menuItem.id} className="flex justify-between items-start gap-2 text-muted-foreground">
+                      <div key={lineKey(ci)} className="flex justify-between items-start gap-2 text-muted-foreground">
                         <div>
                           <span>
                             {ci.quantity}× {ci.menuItem.menuItemName}
@@ -509,112 +530,7 @@ export default function Home() {
           )}
         </div>
       </section>
-      {/* Curry Picker Dialog */}
-      <Dialog
-        open={!!pendingCurryItem}
-        onOpenChange={(open) => {
-          if (!open) { setPendingCurryItem(null); setSelectedCurries([]); }
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-display text-xl">
-              Choose {pendingCurryItem?.curryChoiceCount} {pendingCurryItem?.curryChoiceCount === 1 ? "Curry" : "Curries"}
-            </DialogTitle>
-            <DialogDescription>
-              {pendingCurryItem?.menuItemName} — pick {pendingCurryItem?.curryChoiceCount} to go with your meal.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {pendingCurryItem?.curryOptions?.map((curry) => {
-              const chosen = selectedCurries.includes(curry);
-              return (
-                <button
-                  key={curry}
-                  data-testid={`button-curry-option-${curry.replace(/\s+/g, "-").toLowerCase()}`}
-                  onClick={() => {
-                    setSelectedCurries((prev) => {
-                      if (prev.includes(curry)) return prev.filter((c) => c !== curry);
-                      if (prev.length >= (pendingCurryItem?.curryChoiceCount ?? 1)) return prev;
-                      return [...prev, curry];
-                    });
-                  }}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${
-                    chosen
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card hover:border-primary/50"
-                  }`}
-                >
-                  {curry}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {selectedCurries.length} / {pendingCurryItem?.curryChoiceCount} selected
-          </p>
-          <Button
-            data-testid="button-curry-confirm"
-            className="w-full mt-4"
-            disabled={selectedCurries.length !== (pendingCurryItem?.curryChoiceCount ?? 0)}
-            onClick={() => {
-              if (!pendingCurryItem) return;
-              const choices = [...selectedCurries];
-              if (pendingCurryItem.hasSideChoice) {
-                setPendingCurryChoices(choices);
-                setPendingSideChoiceItem(pendingCurryItem);
-              } else {
-                addItem(pendingCurryItem, undefined, choices);
-              }
-              setPendingCurryItem(null);
-              setSelectedCurries([]);
-            }}
-          >
-            Confirm
-          </Button>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!pendingSideChoiceItem} onOpenChange={(open) => { if (!open) setPendingSideChoiceItem(null); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-display text-xl">Choose your side</DialogTitle>
-            <DialogDescription>
-              {pendingSideChoiceItem?.menuItemName} — pick one side to go with your meal.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-3 mt-2">
-            <button
-              data-testid="button-side-choice-rotis"
-              onClick={() => {
-                if (pendingSideChoiceItem) {
-                  addItem(pendingSideChoiceItem, "Rotis", pendingCurryChoices);
-                  setPendingSideChoiceItem(null);
-                  setPendingCurryChoices(undefined);
-                }
-              }}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
-            >
-              <span className="text-3xl">🫓</span>
-              <span className="font-semibold text-sm leading-tight">Rotis</span>
-            </button>
-            <button
-              data-testid="button-side-choice-rice"
-              onClick={() => {
-                if (pendingSideChoiceItem) {
-                  addItem(pendingSideChoiceItem, "Rice", pendingCurryChoices);
-                  setPendingSideChoiceItem(null);
-                  setPendingCurryChoices(undefined);
-                }
-              }}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-all p-5 h-28 text-center"
-            >
-              <span className="text-3xl">🍚</span>
-              <span className="font-semibold text-sm leading-tight">Rice</span>
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ItemChoiceDialog item={choosingItem} onClose={() => setChoosingItem(null)} onAdd={addItem} />
 
       <AlertDialog open={!!pendingDate} onOpenChange={(open) => { if (!open) setPendingDate(null); }}>
         <AlertDialogContent>

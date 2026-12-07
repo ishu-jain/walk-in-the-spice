@@ -126,6 +126,7 @@ export const orderItems = pgTable("order_items", {
   rice: integer("rice").notNull().default(0),
   sideChoice: sideChoiceEnum("side_choice"),
   specialInstructions: text("special_instructions"),
+  curryChoices: text("curry_choices").array(), // what goes in this line's boxes
 });
 
 export const currySelections = pgTable("curry_selections", {

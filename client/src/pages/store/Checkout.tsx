@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
-import { useCart, effectiveLineTotal, lineCurries } from "@/store/use-cart";
+import { useCart, effectiveLineTotal, lineCurries, lineKey } from "@/store/use-cart";
 import { useCreateCheckoutSession } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
@@ -369,7 +369,7 @@ export default function Checkout() {
                 {items.map((item) => {
                   const displayCurries = lineCurries(item.menuItem, item.curryChoices);
                   return (
-                    <div key={item.menuItem.id} className="flex justify-between items-start gap-2">
+                    <div key={lineKey(item)} className="flex justify-between items-start gap-2">
                       <div className="flex gap-2">
                         <span className="text-muted-foreground shrink-0">{item.quantity}×</span>
                         <div>

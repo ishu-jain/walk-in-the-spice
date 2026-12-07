@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { useSettings, useWeekMenu, dateRange, formatDateShort, formatDateLong, isCutoffPassed, todayInTz } from "@/hooks/use-settings";
-import { useCart } from "@/store/use-cart";
+import { useCart, needsChoice } from "@/store/use-cart";
+import { ItemChoiceDialog } from "@/components/ItemChoiceDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, CalendarDays } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -18,7 +19,11 @@ export default function WeeklyMenu() {
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const [pendingEntry, setPendingEntry] = useState<DailyMenuItem | null>(null);
 
+  const [choosingItem, setChoosingItem] = useState<DailyMenuItem | null>(null);
+
   const today = todayInTz(timezone);
+  const add = (entry: DailyMenuItem) => (needsChoice(entry) ? setChoosingItem(entry) : addItem(entry));
+  const qtyInCart = (id: string) => items.filter((ci) => ci.menuItem.id === id).reduce((n, ci) => n + ci.quantity, 0);
 
   const dates = useMemo(() => {
     if (!startDate || !endDate) return [];
@@ -64,7 +69,7 @@ export default function WeeklyMenu() {
       setPendingEntry(entry);
     } else {
       if (selectedDate !== entry.menuDate) setSelectedDate(entry.menuDate);
-      addItem(entry);
+      add(entry);
     }
   }
 
@@ -130,7 +135,7 @@ export default function WeeklyMenu() {
                         <td className="py-3.5 px-3 text-muted-foreground text-xs">{category ?? "—"}</td>
                         {dates.map((date) => {
                           const entry = itemMap.get(rowKey)?.get(date);
-                          const cartQty = entry ? items.find((ci) => ci.menuItem.id === entry.id)?.quantity ?? 0 : 0;
+                          const cartQty = entry ? qtyInCart(entry.id) : 0;
                           const canAdd = entry ? isAddEnabled(entry) : false;
                           return (
                             <td
@@ -218,7 +223,7 @@ export default function WeeklyMenu() {
                     }
 
                     return dayRows.map(({ name, category, entry }) => {
-                      const cartQty = entry ? items.find((ci) => ci.menuItem.id === entry!.id)?.quantity ?? 0 : 0;
+                      const cartQty = entry ? qtyInCart(entry!.id) : 0;
                       const canAdd = entry ? isAddEnabled(entry) : false;
                       return (
                         <div
@@ -273,6 +278,8 @@ export default function WeeklyMenu() {
         </div>
       </div>
 
+      <ItemChoiceDialog item={choosingItem} onClose={() => setChoosingItem(null)} onAdd={addItem} />
+
       <AlertDialog open={!!pendingEntry} onOpenChange={(open) => { if (!open) setPendingEntry(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -289,7 +296,7 @@ export default function WeeklyMenu() {
               onClick={() => {
                 if (pendingEntry) {
                   setSelectedDate(pendingEntry.menuDate);
-                  addItem(pendingEntry);
+                  add(pendingEntry);
                 }
                 setPendingEntry(null);
               }}

@@ -65,6 +65,8 @@ export interface OrderItem {
   quantity: number;
   specialInstructions: string | null;
   lineItemTotal: number;
+  sideChoice?: "Rotis" | "Rice" | null;
+  curryChoices?: string[] | null;
 }
 
 export interface Order {
